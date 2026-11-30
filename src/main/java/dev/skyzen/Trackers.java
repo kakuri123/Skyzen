@@ -55,6 +55,7 @@ public final class Trackers {
 		Recorder.tick(mc);
 		Skills.tick();
 		Timers.tick();
+		Trophies.tick();
 	}
 
 	/** Runs r now if prices have loaded, otherwise as soon as they do. */
@@ -79,6 +80,7 @@ public final class Trackers {
 				String bar = ChatFormatting.stripFormatting(message.getString());
 				Skills.onActionBar(bar);
 				Notify.onActionBar(bar);
+				DeathRecap.onActionBar(bar);
 			} catch (Exception e) {
 				SkyzenClient.LOGGER.debug("[Skyzen] Skill XP check failed", e);
 			}
@@ -100,6 +102,12 @@ public final class Trackers {
 				} catch (Exception e) {
 					SkyzenClient.LOGGER.debug("[Skyzen] Chat check failed", e);
 				}
+			}
+			try {
+				DropCard.onChat(message, line);
+				DeathRecap.onChat(line);
+			} catch (Exception e) {
+				SkyzenClient.LOGGER.debug("[Skyzen] Drop card / death check failed", e);
 			}
 			if (Sinkers.onChat(clean)) return true;
 			if (Profit.onChat(clean)) return true;

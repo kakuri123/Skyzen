@@ -27,7 +27,7 @@ public final class DropGuard {
 
 	static boolean allow(ItemStack st, boolean wholeStack, long now) {
 		Config c = Config.get();
-		if (!c.dropGuard || st == null || st.isEmpty()) return true;
+		if (!c.dropGuard || c.allOff || st == null || st.isEmpty()) return true;
 		String id = Prices.key(st);
 		if (id.isEmpty()) return true;
 		double each = Prices.price(id), worth = each * (wholeStack ? st.getCount() : 1);

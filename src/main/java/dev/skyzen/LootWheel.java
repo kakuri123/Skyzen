@@ -377,6 +377,7 @@ public final class LootWheel {
 	/** Picks where to stop and slows the wheel down onto it. */
 	private static void beginStop(Result r, long now) {
 		result = r;
+		if (!test && (r.kind() == PET || rareSlot(r.kind()))) Trophies.unlock("wheel_rare");
 		int want = r.kind();
 		double best = Double.MAX_VALUE;
 		double offset = (RNG.nextDouble() - 0.5) * 0.7 * SEG;

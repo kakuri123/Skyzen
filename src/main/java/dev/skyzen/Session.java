@@ -31,7 +31,12 @@ public final class Session {
 		if (!Config.get().goalKind.isEmpty()) line(src, "Goal", Goals.text());
 		if (Kuudra.runs > 0) line(src, "Kuudra", Kuudra.runs + " run" + (Kuudra.runs == 1 ? "" : "s") + " timed" + (Kuudra.dodges > 0 ? " · stepped out of a slam zone " + Kuudra.dodges + (Kuudra.dodges == 1 ? " time" : " times") : ""));
 		if (!Config.get().bzOrders.isEmpty()) line(src, "Bazaar orders", Config.get().bzOrders.size() + " watched (/sz orders)");
+		if (DropCard.sessionCards > 0) line(src, "Drop cards", DropCard.sessionCards + " dealt · best " + DropCard.sessionBestName + (DropCard.sessionBest > 0 ? " (" + Flips.coins(DropCard.sessionBest) + ")" : ""));
+		if (SlotMachine.sessionSpins > 0) line(src, "Slot machine", SlotMachine.sessionSpins + " spin" + (SlotMachine.sessionSpins == 1 ? "" : "s") + (SlotMachine.sessionJackpots > 0 ? " · " + SlotMachine.sessionJackpots + " jackpot" + (SlotMachine.sessionJackpots == 1 ? "" : "s") : ""));
+		if (!DeathRecap.nemesis().isEmpty()) line(src, "Nemesis", DeathRecap.nemesis() + " (/sz deaths)");
+		if (Trophies.sessionUnlocks > 0) line(src, "Trophies", Trophies.sessionUnlocks + " new · " + Trophies.count() + "/" + Trophies.ALL.size() + " (/sz trophies)");
 		if (DropGuard.saved > 0) line(src, "Drop guard", "held back " + DropGuard.saved + " drop" + (DropGuard.saved == 1 ? "" : "s"));
+		src.sendFeedback(Component.literal("  /sz wrapped shows it as slides.").withStyle(ChatFormatting.LIGHT_PURPLE));
 	}
 
 	private static void line(FabricClientCommandSource src, String what, String text) {

@@ -330,6 +330,7 @@ public final class Gamble {
 				a.best = profit;
 				a.bestText = "Divan run, " + Stonks.signed(profit);
 			}
+			net.minecraft.client.Minecraft.getInstance().execute(() -> SlotMachine.start(items, cost[0], made[0], false));
 			if (c.gambleChat) Trackers.chat(Component.literal("[SZ] Divan run: ").withStyle(ChatFormatting.GOLD)
 					.append(Component.literal("cost " + Flips.coins(cost[0]) + ", loot " + Flips.coins(made[0]) + " → ").withStyle(ChatFormatting.GRAY))
 					.append(Component.literal(Stonks.signed(profit)).withStyle(profit >= 0 ? ChatFormatting.GREEN : ChatFormatting.RED)));
@@ -339,7 +340,10 @@ public final class Gamble {
 		long frags = items.getOrDefault("DIVAN_FRAGMENT", 0L), alloys = items.getOrDefault("DIVAN_ALLOY", 0L);
 		g.divanFragments += frags;
 		g.divanAlloys += alloys;
-		if (alloys > 0) bigWin("DIVAN'S ALLOY!", "From your Divan run", 5);
+		if (alloys > 0) {
+			if (c.slotsEnabled) Catches.addEvent("gamble", "DIVAN'S ALLOY!", "From your Divan run", 5);   // the slot machine celebrates it
+			else bigWin("DIVAN'S ALLOY!", "From your Divan run", 5);
+		}
 		if (Prices.ready()) price.run();
 		else Trackers.value("JUNGLE_KEY", 0, v -> price.run());
 		Config.save();

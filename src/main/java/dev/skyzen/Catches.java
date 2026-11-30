@@ -47,6 +47,8 @@ public final class Catches {
 	static volatile long seq;
 	/** Last rod cast or bite, for "rare drops while fishing". */
 	static volatile long lastFishingAt;
+	/** Sea creatures (and mythic ones) seen this session, for Session Wrapped. */
+	static int sessionCreatures, sessionMythics;
 	private static long doubleHookAt;
 
 	/** True if this is a sea creature's spawn message. */
@@ -129,6 +131,11 @@ public final class Catches {
 		Creature cr = BY_MESSAGE.get(msg);
 		if (cr != null) {
 			lastFishingAt = now;
+			sessionCreatures++;
+			if (cr.rarity() >= 5) {
+				sessionMythics++;
+				Trophies.unlock("mythic_sc");
+			}
 			if (cr.rarity() >= CREATURE_MIN[Math.floorMod(c.rareCreatures, CREATURE_MIN.length)])
 				alert("creature", cr.name() + (now - doubleHookAt < 3000 ? " ×2" : ""), RARITIES[cr.rarity()] + " sea creature" + (cr.area().isEmpty() ? "" : " · " + cr.area()), cr.rarity());
 			return;
@@ -155,7 +162,9 @@ public final class Catches {
 				String kind = m.group(1).trim(), item = MAGIC_FIND.matcher(m.group(2)).replaceAll("").trim();
 				int r = item.toUpperCase(Locale.ROOT).startsWith("MYTHIC") ? 5 : item.toUpperCase(Locale.ROOT).startsWith("LEGENDARY") ? 4
 						: kind.contains("CRAZY") || kind.contains("INSANE") || kind.contains("RNGESUS") ? 5 : kind.contains("PET") ? 4 : 3;
-				alert("drop", clip(item, 40), kind + " DROP!", r);
+				// a drop card is on its way: it has its own sounds, so only the alert page hears about it
+				if (DropCard.claims(msg)) addEvent("drop", clip(item, 40), kind + " DROP!", r);
+				else alert("drop", clip(item, 40), kind + " DROP!", r);
 			}
 		}
 	}

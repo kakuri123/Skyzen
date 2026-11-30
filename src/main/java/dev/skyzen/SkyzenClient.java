@@ -43,6 +43,13 @@ import java.util.function.Supplier;
 public class SkyzenClient implements ClientModInitializer {
 	public static final String MOD_ID = "skyzen";
 	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+
+	private static boolean wasOff;
+
+	/** The "turn everything off" setting is on. */
+	public static boolean off() {
+		return Config.get().allOff;
+	}
 	/** This build's version, from fabric.mod.json (which gets it from gradle.properties). */
 	public static final String VERSION = net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer(MOD_ID)
 			.map(m -> m.getMetadata().getVersion().getFriendlyString()).orElse("dev");
@@ -68,17 +75,29 @@ public class SkyzenClient implements ClientModInitializer {
 		waypointKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skyzen.waypoint", -1, CATEGORY));
 		// rare catch alerts read chat (sea creature spawn messages, rare drops, trophy fish...)
 		Catches.load();
-		ClientReceiveMessageEvents.ALLOW_GAME.register(Catches::onChat);
+		ClientReceiveMessageEvents.ALLOW_GAME.register((m, o) -> off() || Catches.onChat(m, o));
 		// Zealot and gambling trackers read chat too (Special Zealots, Summoning Eyes, dragon kills, dice, nucleus loot)
-		ClientReceiveMessageEvents.ALLOW_GAME.register(Trackers::onChat);
+		ClientReceiveMessageEvents.ALLOW_GAME.register((m, o) -> off() || Trackers.onChat(m, o));
 		// the chat cleaner runs after every mod's normal chat listeners (Skyzen's and anyone else's), so hiding a line never
 		// stops another feature from reading it
 		Identifier late = Identifier.fromNamespaceAndPath(MOD_ID, "chat_cleaner");
-		ClientReceiveMessageEvents.ALLOW_GAME.register(late, ChatFilter::onChat);
+		ClientReceiveMessageEvents.ALLOW_GAME.register(late, (m, o) -> off() || ChatFilter.onChat(m, o));
 		ClientReceiveMessageEvents.ALLOW_GAME.addPhaseOrdering(Event.DEFAULT_PHASE, late);
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
-			while (openKey.consumeClick()) Flips.openLatest();
 			while (settingsKey.consumeClick()) client.gui.setScreen(new SettingsScreen());
+			if (off()) {   // everything off: drain the other keys and stop here (once, take the route markers away)
+				while (openKey.consumeClick()) ;
+				while (waypointKey.consumeClick()) ;
+				while (valueKey.consumeClick()) ;
+				if (!wasOff) {
+					Routes.clearMarkers(client);
+					Trophies.unlock("zen");
+				}
+				wasOff = true;
+				return;
+			}
+			wasOff = false;
+			while (openKey.consumeClick()) Flips.openLatest();
 			while (waypointKey.consumeClick()) Waypoints.share("");
 			while (valueKey.consumeClick()) {
 				// outside menus the key does nothing (it's for chests and backpacks)
@@ -91,6 +110,7 @@ public class SkyzenClient implements ClientModInitializer {
 		// movable HUD boxes, the REEL! flash, and the Stonks lines under Richard's menu item
 		HudElementRegistry.attachElementAfter(VanillaHudElements.TITLE_AND_SUBTITLE, Identifier.fromNamespaceAndPath(MOD_ID, "hud"), Hud::render);
 		ItemTooltipCallback.EVENT.register((stack, tooltipContext, tooltipType, lines) -> {
+			if (off()) return;
 			Minecraft mc = Minecraft.getInstance();
 			if (Stonks.isStonksMenu(mc) && Stonks.clean(stack.getHoverName().getString()).equals("Stonks Auction")) {
 				if (Stonks.read(Stonks.lore(stack))) lines.addAll(Stonks.tooltip());
@@ -109,7 +129,7 @@ public class SkyzenClient implements ClientModInitializer {
 		ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
 			if (!(screen instanceof AbstractContainerScreen<?>)) return;
 			ScreenKeyboardEvents.allowKeyPress(screen).register((s, key) -> {
-				if (s.getFocused() instanceof EditBox) return true;
+				if (off() || s.getFocused() instanceof EditBox) return true;
 				if (valueKey.matches(key) && s instanceof AbstractContainerScreen<?> menu) {
 					Values.showMenu(menu);
 					return false;
@@ -361,6 +381,34 @@ public class SkyzenClient implements ClientModInitializer {
 				})))
 				.then(ClientCommands.literal("session").executes(ctx -> {
 					Session.show(ctx.getSource());
+					return 1;
+				}))
+				// 1.4.0: slot machine, drop cards, death recap, trophies, Session Wrapped
+				.then(ClientCommands.literal("slots").executes(ctx -> {
+					SlotMachine.test();
+					ctx.getSource().sendFeedback(Component.literal("[SZ] Test spin on the Crystal Nucleus slot machine. Real ones play after a Divan run.").withStyle(ChatFormatting.GOLD));
+					return 1;
+				}))
+				.then(ClientCommands.literal("card").executes(ctx -> {
+					DropCard.test();
+					ctx.getSource().sendFeedback(Component.literal("[SZ] Test drop card dealt. Real ones come with rare drops (set the minimum in /sz → Alerts).").withStyle(ChatFormatting.GOLD));
+					return 1;
+				}))
+				.then(ClientCommands.literal("deaths")
+					.executes(ctx -> {
+						DeathRecap.show(ctx.getSource());
+						return 1;
+					})
+					.then(ClientCommands.literal("test").executes(ctx -> {
+						DeathRecap.test();
+						return 1;
+					})))
+				.then(ClientCommands.literal("trophies").executes(ctx -> {
+					Trophies.show(ctx.getSource());
+					return 1;
+				}))
+				.then(ClientCommands.literal("wrapped").executes(ctx -> {
+					ctx.getSource().sendFeedback(Component.literal("[SZ] " + Wrapped.toggle()).withStyle(ChatFormatting.LIGHT_PURPLE));
 					return 1;
 				}))
 				// /sz rng [boss] · /sz rng mf <n>

@@ -2,7 +2,9 @@
 
 A client-side Fabric mod for Hypixel SkyBlock on Minecraft **26.2**.
 
-- **Settings window**: type `/sz`. Everything is in one place, in tabs: Flips, HUD, Fishing, Catches, Stonks, Zealots, Gambling, Skills, Timers, Slayer, Mobs, Dungeons, Chat, Alerts, Tools, Items, Kuudra, Routes, Chests and About.
+**New in 1.4.0:** a slot machine for Divan runs, drop cards, death recaps, trophies, Session Wrapped and a switch that turns everything off. Stonks only counts stocks Richard pays you now. [More below](#new-in-140).
+
+- **Settings window**: type `/sz`. Everything is in one place, in tabs: Skyzen, Flips, HUD, Fishing, Catches, Stonks, Zealots, Gambling, Skills, Timers, Slayer, Mobs, Dungeons, Chat, Alerts, Tools, Items, Kuudra, Routes, Chests and About.
 - **Fishing bite sound**: when "!!!" appears over your bobber, Skyzen plays a soft sound you pick (chimes, bubble pops, harp and more), as loud as you like, and it can mute Hypixel's own bite sound.
 - **Rare catch alerts**: a big title, a sound and an alert-page notification for rare sea creatures (Jawbus, Thunder, Hydra and the rest), rare drops, Diamond trophy fish and Great or Outstanding treasure.
 - **Second-screen fishing alert**: a page for your other monitor that flashes red, beeps and can send a Windows notification on every bite. It can pop out as a small always-on-top window.
@@ -71,15 +73,42 @@ Copy the Skyzen jar and Fabric API into your mods folder, and delete the old Sky
 
 If you used Flip Finder Link before, delete `flipfinder-link-*.jar`. Skyzen replaces it and takes over your settings and Stonks history.
 
+## New in 1.4.0
+
+### Turn everything off (`/sz` → Skyzen)
+
+One switch at the top of the first tab. While it's on Skyzen draws nothing, plays nothing, colours nothing, outlines nothing and leaves chat alone. `/sz` and the settings window still open, so you can turn it back on. The window's header says **EVERYTHING OFF** while it is.
+
+### Divan slot machine (`/sz slots`)
+
+After a Divan run your Crystal Nucleus loot is spun on a three-reel slot machine. The reels drop in, spin with your bundle's items on them and stop one by one on the three most valuable things you got. The payout counts up, then the run's profit or loss. Big runs (10M+ profit, a 5M+ item or a Divan's Alloy) are a **JACKPOT**: flashing lights, a fanfare and gold coins raining down the screen. It uses the loot wheel's position and size settings.
+
+### Drop cards (`/sz card`)
+
+Rare drops worth enough (1M+ by default; CRAZY RARE, INSANE and PRAY TO RNGESUS drops always) are dealt to you as a trading card. It flies in face down, charges up in the drop's rarity colour, then flips to show the item, what it's worth, your Magic Find and how many of it you've found. 1M+ drops come out as **foil** cards and 10M+ as **holographic** ones with a rainbow frame and sheen. Every card has a serial number, so your hundredth card says No. 0100. The usual rare-drop title stays out of the way when a card is coming.
+
+### Death recap (`/sz deaths`)
+
+When you die a card slides in with what killed you, your health over the last 12 seconds as a graph (the biggest hit marked on it), how long you lasted from full health and how many coins you lost. `/sz deaths` lists the session's deaths and your **nemesis**, whatever killed you most. `/sz deaths test` shows a sample.
+
+### Trophies (`/sz trophies`)
+
+17 Skyzen trophies for things that happen while you play: a jackpot on the slot machine, a holo drop card, a rare drop on the dragon wheel, a mythic sea creature, a new route PB, a Stonks payout, 1M and 10M sessions, playing at 3am, a 4-hour session, dying from full health in under a second, and more. A trophy slides in at the top right when you unlock one. `/sz trophies` lists them all, locked ones included, so you know what to go for.
+
+### Session Wrapped (`/sz wrapped`)
+
+Your session as story slides: time played, coins made, best drop, bosses, Zealots, sea creatures, slot spins, deaths and trophies, ending with the SkyBlock persona the session earned you (The High Roller, The Slayer, The Angler, The Tycoon...). `/sz wrapped` again closes it.
+
 ## Settings (`/sz`)
 
 | Tab | What's there |
 | --- | --- |
+| Skyzen | **Turn everything off**, drop cards (off, every drop, 250k+, 1M+, 5M+) and a test card, death recap and a test, trophy notes, trophies unlocked, Session Wrapped |
 | Flips | Chat alerts, alert sound, hotbar line, your open key, link status, open the web page |
 | HUD | Show or hide each box, background strength, accent colour, **Move boxes** |
 | Fishing | Bite sound on/off, which sound, **loudness** (5% to 300%), pitch, **Test sound**, mute Hypixel's sound, REEL! flash |
 | Zealots | Zealot box, only in the End, profit tracker, Special Zealot alert, average per eye (all time or last 50), all-time totals, where kills are read from, pity meter, reset |
-| Gambling | Gambling box, only while gambling, dragons / dice / Divan runs on or off, result in chat, dragon loot wheel (on/off, ticking, position, size, test spin), value items at sell offer or instant sell, totals, reset |
+| Gambling | Gambling box, only while gambling, dragons / dice / Divan runs on or off, result in chat, dragon loot wheel (on/off, ticking, position, size, test spin), Divan slot machine (on/off, test spin), value items at sell offer or instant sell, totals, reset |
 | Skills | Skill box, show the skill you're training or every skill, only while training, pause XP/h after (30 s to 5 min), level-up alert, reset. Profit: profit tracker, profit in skill box, overall profit box, only while earning, coins from kills, value items at sell offer or instant sell, reset |
 | Timers | Timer box, sound, alert page, quick timer (5 min to 2 hours) with a Start button, your next 5 timers with Remove, clear all |
 | Slayer | Slayer box, kill time in chat or party, boss spawn and mini-boss alerts and their sound, slayer profit line, pace ghost and DPS, RNG meter (odds in the box, a line after each boss, drop luck in chat, extra Magic Find), session and PB, possessed wolf glow, glow colour, only my boss, possessed wolf title, glow test, record a fight |
@@ -153,6 +182,7 @@ While Diaz has **Stock Exchange**, Richard runs a Stonks Auction every SkyBlock 
 - Open Richard's **Stonks Auction** menu after you bid and your round is saved.
 - Hover the Stonks Auction item to see the profit for each tier at today's price.
 - When stocks land in your inventory after a round, Skyzen logs them. `/sz stonks got <number>` fixes it if it's wrong.
+- Only stocks that arrive while Richard's Stonks Auction menu is open (or in the 20 seconds after you close it) count. Buying stocks on the bazaar, cancelling a sell offer or taking them out of a chest doesn't add to your profit any more.
 
 #### Round-ending warning
 
@@ -472,6 +502,11 @@ Shows how many coins you're making for each skill, and overall.
 | `/sz kuudra` | Kuudra phase bests for every tier and the floor under you |
 | `/sz orders` | Your bazaar orders and whether they're still on top. `clear` forgets them |
 | `/sz goal <kind> <amount>` | A goal (`coins 100m`, `bosses 50`, `xp farming 5m`, `zealots 1000`) with progress and ETA. `clear` removes it |
+| `/sz slots` | Test spin of the Divan slot machine |
+| `/sz card` | Deals a test drop card |
+| `/sz deaths` | This session's deaths and your nemesis. `test` shows a sample recap |
+| `/sz trophies` | Every trophy, unlocked or not |
+| `/sz wrapped` | Session Wrapped slides. Again to close |
 | `/sz wheel` | Test spin of the dragon loot wheel. Add a dragon (`/sz wheel superior`) to pick which |
 | `/sz route presets` | The built-in Galatea foraging routes. `/sz route preset <name>` turns one on |
 | `/sz sinkers` | Icy Sinkers and Frozen Steves. `pc` sends it to party chat, `set <n>` sets the total, `reset` clears the Steve count |

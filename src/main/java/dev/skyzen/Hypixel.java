@@ -112,6 +112,7 @@ public final class Hypixel {
 					long p = Math.round(Double.parseDouble(m.group(1).replace(",", "")));
 					if (purse >= 0 && p != purse) {
 						Gamble.onPurse(p - purse);
+						DeathRecap.onPurse(p - purse);
 						Profit.onPurse(p - purse);
 						CoinLog.onPurse(p - purse);
 					}

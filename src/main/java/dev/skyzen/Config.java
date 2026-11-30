@@ -450,6 +450,27 @@ public final class Config {
 	/** "T5|Supplies" → best time for that phase in ms; "T5|Total" for the whole run. */
 	public Map<String, Long> kuudraPbs = new LinkedHashMap<>();
 
+	/** The Crystal Nucleus slot machine for Divan runs. */
+	public boolean slotsEnabled = true;
+
+	/** Everything off: no HUD, alerts, colours, glows or chat changes; /sz and the settings still open. */
+	public boolean allOff;
+
+	/** Drop cards: index into DropCard.MIN_CHOICES (how much a drop must be worth to get a card). */
+	public int dropCards = 3;
+	/** Cards dealt so far (the serial number on the next card is one more). */
+	public long dropCardSerial;
+	/** Drop name → how many cards you've had for it. */
+	public Map<String, Integer> dropCardCounts = new LinkedHashMap<>();
+	public double dropCardValue, dropCardBest;
+	public String dropCardBestName = "";
+	/** The death recap card when you die. */
+	public boolean deathRecap = true;
+	/** Trophy ID → when you unlocked it. */
+	public Map<String, Long> trophies = new LinkedHashMap<>();
+	/** The slide-in note when you unlock a trophy. */
+	public boolean trophyToasts = true;
+
 	/** Sound when a timer goes off: index into Fishing.SOUNDS, -1 for none. */
 	public int timerSound = 6;
 	/** Timers also go to the second-screen alert page. */
@@ -605,6 +626,11 @@ public final class Config {
 			c.recombColour = Math.floorMod(c.recombColour, Slayer.COLOURS.length);
 			c.dropGuardLimit = Math.floorMod(c.dropGuardLimit, DropGuard.LIMITS.length);
 			c.routePreset = Math.floorMod(c.routePreset, RoutePresets.ALL.size());
+			c.dropCards = Math.floorMod(c.dropCards, DropCard.MIN_CHOICES.length);
+			if (c.dropCardCounts == null) c.dropCardCounts = new LinkedHashMap<>();
+			if (c.dropCardBestName == null) c.dropCardBestName = "";
+			if (c.trophies == null) c.trophies = new LinkedHashMap<>();
+			c.trophies.values().removeIf(v -> v == null);
 			if (c.invBox == null) c.invBox = new Box(0.40, 0.48);
 			if (c.bzBox == null) c.bzBox = new Box(0.40, 0.34);
 			if (c.kuudraBox == null) c.kuudraBox = new Box(0.74, 0.06);

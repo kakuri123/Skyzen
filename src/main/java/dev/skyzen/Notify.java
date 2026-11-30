@@ -126,7 +126,7 @@ public final class Notify {
 		}
 	}
 
-	private static double parse(String s) {
+	static double parse(String s) {
 		try {
 			return Double.parseDouble(s.replace(",", ""));
 		} catch (NumberFormatException e) {

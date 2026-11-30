@@ -57,7 +57,7 @@ public final class Hud {
 	/** Called by Fabric every frame while playing. */
 	public static void render(GuiGraphicsExtractor g, DeltaTracker delta) {
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.player == null) return;
+		if (mc.player == null || SkyzenClient.off()) return;
 		var screen = mc.gui.screen();
 		if (!(screen instanceof HudEditorScreen) && !(screen instanceof SettingsScreen)) {
 			Config c = Config.get();
@@ -89,6 +89,11 @@ public final class Hud {
 		drawFlash(g, mc.font);
 		drawRare(g, mc.font);
 		LootWheel.render(g, mc.font);
+		SlotMachine.render(g, mc.font);
+		DropCard.render(g, mc.font);
+		DeathRecap.render(g, mc.font);
+		Wrapped.render(g, mc.font);
+		Trophies.render(g, mc.font);
 	}
 
 	/** Rare catch title: big name in its rarity colour, with a smaller line under it (fades out). */

@@ -149,6 +149,7 @@ public final class Routes {
 		lastLapMs = ms;
 		boolean pb = r.pbLap <= 0 || ms < r.pbLap;
 		long old = r.pbLap;
+		if (pb && old > 0) Trophies.unlock("route_pb");
 		if (pb) {
 			r.pbLap = ms;
 			r.pbSplits = new ArrayList<>(splits);

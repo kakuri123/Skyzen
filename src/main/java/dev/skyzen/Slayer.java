@@ -42,6 +42,7 @@ public final class Slayer {
 
 	/** Called for every entity every frame (from the glow mixins): 0 = leave it alone, otherwise the outline colour. */
 	public static int glowColour(Entity e) {
+		if (SkyzenClient.off()) return 0;
 		if (testId >= 0) {
 			if (System.currentTimeMillis() > testUntil) testId = -1;
 			else if (e.getId() == testId) return colour();

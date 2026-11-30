@@ -28,7 +28,7 @@ public final class SlotMarks {
 
 	/** Called for every slot just before its item is drawn (from the menu screen mixin). */
 	public static void draw(GuiGraphicsExtractor g, Slot slot) {
-		if (slot == null || !slot.hasItem()) return;
+		if (slot == null || !slot.hasItem() || SkyzenClient.off()) return;
 		try {
 			ItemStack st = slot.getItem();
 			int x = slot.x, y = slot.y;

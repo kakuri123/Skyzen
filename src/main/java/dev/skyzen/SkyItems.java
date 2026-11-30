@@ -116,6 +116,42 @@ public final class SkyItems {
 		});
 	}
 
+	/** Hypixel model paths that don't follow the usual "item/uncategorized/<id>" pattern. */
+	static final Map<String, String> MODEL_PATHS = Map.of(
+			"DIVAN_ALLOY", "item/uncategorized/divans_alloy",
+			"GOBLIN_EGG", "item/island_relevant/mining_3/goblins/eggs/goblin_egg",
+			"PICKONIMBUS", "item/uncategorized/pickonimbus_2000",
+			"MITHRIL_ORE", "item/uncategorized/mithril",
+			"ENCHANTED_MITHRIL", "item/uncategorized/mithril",
+			"TITANIUM_ORE", "item/uncategorized/titanium",
+			"ENCHANTED_TITANIUM", "item/uncategorized/titanium");
+	static final java.util.regex.Pattern GEM = java.util.regex.Pattern.compile("^(ROUGH|FLAWED|FINE|FLAWLESS|PERFECT)_([A-Z]+)_GEM$");
+	private static final Map<String, ItemStack> BY_ID = new HashMap<>();
+
+	/**
+	 * Any SkyBlock item by ID, as close to how it looks in game as we can get without the item itself: Hypixel's own
+	 * model when its resource pack is loaded (gemstones, most Crystal Hollows loot, reforge stones...), otherwise a
+	 * vanilla look-alike (gemstones as amethyst shards, the rest as paper, like Hypixel without its pack).
+	 */
+	static ItemStack forId(String id) {
+		if (id == null || id.isEmpty()) return tagged(Items.PAPER, null, null);
+		long now = System.currentTimeMillis();
+		if (now - modelsCheckedAt > 15_000) BY_ID.clear();   // follows the pack being loaded or not
+		return BY_ID.computeIfAbsent(id, SkyItems::look);
+	}
+
+	private static ItemStack look(String id) {
+		java.util.regex.Matcher g = GEM.matcher(id);
+		String path;
+		if (g.matches()) {
+			String colour = g.group(2).toLowerCase(java.util.Locale.ROOT);
+			path = colour.equals("opal") ? "item/slayer/blaze/gemstones/" + id.toLowerCase(java.util.Locale.ROOT)
+					: "item/collections/gemstone/" + colour + "/" + id.toLowerCase(java.util.Locale.ROOT);
+		} else path = MODEL_PATHS.getOrDefault(id, "item/uncategorized/" + id.toLowerCase(java.util.Locale.ROOT));
+		Item base = g.matches() ? Items.AMETHYST_SHARD : Items.PAPER;
+		return modelled(base, id, path);
+	}
+
 	/** Leather armour in a dye colour. */
 	static ItemStack leather(Item base, int rgb, String id) {
 		ItemStack st = tagged(base, id, null);

@@ -91,6 +91,11 @@ public final class Stonks {
 
 	private static int ticks;
 	private static int lastStockCount = -1;
+	/** When Richard's Stonks Auction menu was last open: stocks only count as a round's payout around then. */
+	static long auctionMenuAt;
+	/** How long after closing Richard's menu stocks can still arrive and count. */
+	static final long CLAIM_WINDOW = 20_000;
+	private static long hintedFor;
 
 	private Stonks() {
 	}
@@ -282,6 +287,7 @@ public final class Stonks {
 	static void tick(Minecraft mc) {
 		ticks++;
 		if (mc.player == null) return;
+		if (mc.gui.screen() instanceof AbstractContainerScreen<?> open && clean(open.getTitle().getString()).contains("Stonks Auction")) auctionMenuAt = System.currentTimeMillis();
 		if (ticks % 10 == 0 && mc.gui.screen() instanceof AbstractContainerScreen<?> s && clean(s.getTitle().getString()).contains("Stonks Auction")) {
 			for (Slot slot : s.getMenu().slots) {
 				ItemStack st = slot.getItem();
@@ -318,7 +324,11 @@ public final class Stonks {
 		});
 	}
 
-	/** Spots Stock of Stonks arriving in your inventory after a round and logs them against it. */
+	/**
+	 * Spots Stock of Stonks arriving in your inventory after a round and logs them against it. Only stocks that arrive
+	 * while Richard's Stonks Auction menu is open (or just after) count: buying stocks on the bazaar, cancelling a sell
+	 * offer or taking them out of a chest changes your count too, and none of that is a round's payout.
+	 */
 	private static void watchInventory(Minecraft mc) {
 		var inv = mc.player.getInventory();
 		int count = 0;
@@ -331,6 +341,16 @@ public final class Stonks {
 		if (before < 0 || count <= before) return;
 		int gained = count - before;
 		long now = System.currentTimeMillis();
+		if (!fromRichard(mc, now)) {
+			// not from Richard's menu: don't count it, but if a round is still waiting for its stocks, say how to log them
+			Config.Round w = lastFinished();
+			boolean bazaar = mc.gui.screen() instanceof AbstractContainerScreen<?> bs && clean(bs.getTitle().getString()).matches(".*(Bazaar|Orders).*");
+			if (!bazaar && w != null && w.received < 0 && now - w.endsAt < 2 * 86_400_000L && w.endsAt != hintedFor) {
+				hintedFor = w.endsAt;
+				mc.player.sendSystemMessage(Component.literal("[SZ] " + gained + " Stock of Stonks came in outside Richard's menu, so they weren't counted. If they're your round's payout: /sz stonks got " + gained).withStyle(ChatFormatting.GRAY));
+			}
+			return;
+		}
 		Config.Round r = lastFinished();
 		if (r == null || now - r.endsAt > 7 * 86_400_000L) return;
 		if (r.received < 0) r.received = gained;
@@ -338,7 +358,17 @@ public final class Stonks {
 		else return;
 		r.receivedAt = now;
 		Config.save();
+		Trophies.unlock("stonks");
 		mc.player.sendSystemMessage(Component.literal("[SZ] Logged " + r.received + " Stock of Stonks for the round that ended " + ago(r.endsAt) + " ago. Wrong? Type /sz stonks got <number>.").withStyle(ChatFormatting.GOLD));
+	}
+
+	/** Were these stocks paid out by Richard? His menu is open or was a moment ago, and no bazaar menu is open. */
+	static boolean fromRichard(Minecraft mc, long now) {
+		if (mc.gui.screen() instanceof AbstractContainerScreen<?> s) {
+			String title = clean(s.getTitle().getString());
+			if (title.contains("Bazaar") || title.contains("Orders")) return false;
+		}
+		return auctionMenuAt > 0 && now - auctionMenuAt <= CLAIM_WINDOW;
 	}
 
 	/** Fixes the stock price of rounds that have ended, so their profit stops moving. */

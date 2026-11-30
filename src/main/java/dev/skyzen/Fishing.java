@@ -133,6 +133,7 @@ public final class Fishing {
 
 	/** Returns true if this sound should be muted. */
 	public static boolean onLevelSound(double x, double y, double z, SoundEvent sound, float pitch) {
+		if (SkyzenClient.off()) return false;
 		Minecraft mc = Minecraft.getInstance();
 		var player = mc.player;
 		if (player == null || player.fishing == null || sound == null) return false;

@@ -49,6 +49,25 @@ public class SettingsScreen extends Screen {
 	public SettingsScreen() {
 		super(Component.literal("Skyzen"));
 		Config c = Config.get();
+		tabs.add(new Tab("Skyzen", "◉", List.of(
+				new Toggle("Turn everything off", () -> "No HUD, alerts, glows or chat changes. /sz still opens this.", () -> c.allOff, v -> c.allOff = v),
+				new Choice("Drop cards", () -> "Big drops are dealt to you as a flipping card.", () -> c.dropCards, v -> c.dropCards = v, () -> DropCard.MIN_CHOICES, null),
+				new Action("Drop card", () -> "Closes this and deals a test card.", () -> "Deal", () -> {
+					minecraft.gui.setScreen(null);
+					DropCard.test();
+				}),
+				new Info("Cards so far", () -> "Your best: " + (c.dropCardBestName.isEmpty() ? "none yet" : c.dropCardBestName + " (" + Flips.coins(c.dropCardBest) + ")"), () -> String.valueOf(c.dropCardSerial)),
+				new Toggle("Death recap", () -> "What killed you, your health graph, coins lost.", () -> c.deathRecap, v -> c.deathRecap = v),
+				new Action("Death recap", () -> "Closes this and shows a test recap.", () -> "Test", () -> {
+					minecraft.gui.setScreen(null);
+					DeathRecap.test();
+				}),
+				new Toggle("Trophy notes", () -> "Slides in when you unlock a trophy.", () -> c.trophyToasts, v -> c.trophyToasts = v),
+				new Info("Trophies", () -> "/sz trophies lists them all.", () -> Trophies.count() + "/" + Trophies.ALL.size()),
+				new Action("Session Wrapped", () -> "Your session as story slides.", () -> "Show", () -> {
+					minecraft.gui.setScreen(null);
+					Trackers.chat(Component.literal("[SZ] " + Wrapped.toggle()).withStyle(net.minecraft.ChatFormatting.LIGHT_PURPLE));
+				}))));
 		tabs.add(new Tab("Flips", "◆", List.of(
 				new Toggle("Flip alerts in chat", () -> "New flips from the page, with [OPEN].", () -> c.chatAlerts, v -> c.chatAlerts = v),
 				new Toggle("Alert sound", () -> "A chime when a new flip comes in.", () -> c.alertSound, v -> c.alertSound = v),
@@ -147,6 +166,8 @@ public class SettingsScreen extends Screen {
 				new Choice("Wheel position", () -> "Where on screen.", () -> c.wheelPosition, v -> c.wheelPosition = v, () -> LootWheel.POSITIONS, null),
 				new Slider("Wheel size", () -> "Bigger or smaller.", () -> c.wheelSize, v -> c.wheelSize = (int) Math.round(v), 50, 160, 10, v -> Math.round(v) + "%", null),
 				new Action("Loot wheel", () -> "Closes this and spins a test wheel.", () -> "Spin", () -> LootWheel.test(null)),
+				new Toggle("Divan slot machine", () -> "Your Crystal Nucleus loot, spun on three reels.", () -> c.slotsEnabled, v -> c.slotsEnabled = v),
+				new Action("Slot machine", () -> "Closes this and pulls the lever.", () -> "Spin", SlotMachine::test),
 				new Choice("Value items at", () -> "Bazaar price, Zealots and gambling.", () -> "insta".equals(c.trackPriceMode) ? 1 : 0, v -> c.trackPriceMode = v == 1 ? "insta" : "offer",
 						() -> new String[]{"Sell offer", "Instant sell"}, null),
 				new Info("Dragons", () -> "Done, then profit.", () -> Gamble.shortLine(c.gamble.dragons)),
@@ -368,6 +389,11 @@ public class SettingsScreen extends Screen {
 				new Info("/sz profit", () -> "Coins made per skill and overall.", () -> ""),
 				new Info("/sz sinkers", () -> "Icy Sinkers and Frozen Steves. pc: party.", () -> ""),
 				new Info("/sz wheel", () -> "Test spin of the dragon loot wheel.", () -> ""),
+				new Info("/sz slots", () -> "Test spin of the Divan slot machine.", () -> ""),
+				new Info("/sz card", () -> "Deals a test drop card.", () -> ""),
+				new Info("/sz deaths", () -> "This session's deaths. test: a sample recap.", () -> ""),
+				new Info("/sz trophies", () -> "Every trophy, and how to get the rest.", () -> ""),
+				new Info("/sz wrapped", () -> "Your session as story slides.", () -> ""),
 				new Info("/sz chests", () -> "Most valuable chests on your island.", () -> ""),
 				new Info("/sz sven", () -> "Possessed wolf glow. /sz glow tests it.", () -> ""),
 				new Info("/sz record", () -> "Saves a fight to a file for checking.", () -> ""),
@@ -633,11 +659,11 @@ public class SettingsScreen extends Screen {
 		g.text(font, "Skyzen", 0, 0, TEXT);
 		g.pose().popMatrix();
 		g.text(font, "v" + SkyzenClient.VERSION, px + 22 + Math.round(font.width("Skyzen") * 1.5f) + 6, py + 12, DIM);
-		String tag = "SkyBlock helper";
+		String tag = Config.get().allOff ? "EVERYTHING OFF" : "SkyBlock helper";
 		int cx = px + pw - 20;
 		closeBtn = new int[]{cx, py + 7, 14, 14};
 		boolean overClose = mouseX >= cx && mouseX < cx + 14 && mouseY >= py + 7 && mouseY < py + 21;
-		g.text(font, tag, cx - 8 - font.width(tag), py + 11, DIM);
+		g.text(font, tag, cx - 8 - font.width(tag), py + 11, Config.get().allOff ? 0xFFFF6B6B : DIM);
 		g.fill(cx, py + 7, cx + 14, py + 21, overClose ? 0xFFE5484D : 0xFF2C313D);
 		g.centeredText(font, "✕", cx + 7, py + 10, TEXT);
 		g.fill(px + 1, py + HEADER, px + pw - 1, py + HEADER + 1, LINE);
