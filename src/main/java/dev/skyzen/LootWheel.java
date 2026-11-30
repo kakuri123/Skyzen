@@ -5,6 +5,8 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextColor;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -403,7 +405,7 @@ public final class LootWheel {
 		hideAt = now + 7500;
 		if (!test && result != null && result.kind() == FRAGS) lateUntil = now + 60_000;
 		int tier = result == null ? 0 : result.tier();
-		int c = colourOf(WHEEL[Math.max(0, target)]);
+		int c = accent(WHEEL[Math.max(0, target)]);
 		int[] palette = {0xFFFFD34D, 0xFFFFFFFF, c, lighten(c, 0.4f), 0xFFFF8A1E};
 		int n = tier == 2 ? 60 : tier == 1 ? 26 : 0;
 		for (int i = 0; i < n; i++) confetti(0, -R - 12, -90 + (RNG.nextDouble() - 0.5) * 140, palette);
@@ -549,9 +551,9 @@ public final class LootWheel {
 		float alpha = (float) Math.min(1, appear * 1.8);
 		if (now > hideAt) alpha *= Math.max(0, 1 - (now - hideAt) / 600f);
 		if (alpha < 0.04f) return;   // Minecraft would draw nearly-invisible text fully solid
-		float fit = (h - 10) / (2f * R + 108);
+		float fit = (h - 10) / (2f * R + 114);
 		float scale = Math.min(Math.max(0.5f, Math.min(1.6f, c.wheelSize / 100f)), fit) * (float) (0.85 + 0.15 * easeOutBack(appear));
-		float half = (R + 30) * scale, top = (R + 54) * scale;
+		float half = (R + 30) * scale, top = (R + 60) * scale;
 		float cx = w / 2f, cy = h / 2f;
 		switch (Math.floorMod(c.wheelPosition, POSITIONS.length)) {
 			case 1 -> cy = top + 4;
@@ -569,40 +571,57 @@ public final class LootWheel {
 
 		header(g, font, dragon, alpha);
 
-		// glow in the dragon's colour, shadow, gold rim (circles made of turned squares: a handful of shapes each)
+		// a dark backdrop so the wheel reads on any sky, a soft glow in the dragon's colour, and light rays once a good
+		// drop lands (soft textures, so the edges are smooth)
+		float pulse = phase == 3 ? 1f : 0.75f + 0.25f * (float) Math.sin(now / 160.0);
+		texture(g, GLOW, 128, R + 46, 0, a(0x000000, 0.42f * alpha));
+		texture(g, GLOW, 128, R + 34, 0, a(dragon, 0.55f * alpha * pulse));
+		if (phase == 3 && result != null && result.tier() >= 1) {
+			float grow = (float) Math.min(1, since / 450.0);
+			texture(g, RAYS, 256, R + 14 + 46 * grow, (float) (since / 45.0), a(accent(WHEEL[Math.max(0, target)]), (result.tier() == 2 ? 0.85f : 0.55f) * alpha));
+		}
+		// drop shadow, then the gold rim
+		pose.pushMatrix();
+		pose.translate(2, 3);
+		texture(g, GLOW, 128, R + 15, 0, a(0x000000, 0.55f * alpha));
+		pose.popMatrix();
 		pose.pushMatrix();
 		pose.scale(1f / Q, 1f / Q);
-		float pulse = phase == 3 ? 1f : 0.7f + 0.3f * (float) Math.sin(now / 160.0);
-		ring(g, (R + 19) * Q, (R + 30) * Q, 0, 360, a(dragon, 0.14f * alpha * pulse), a(dragon, 0f), 10);
-		ring(g, (R + 8) * Q, (R + 19) * Q, 0, 360, a(dragon, 0.30f * alpha * pulse), a(dragon, 0.14f * alpha * pulse), 10);
-		pose.pushMatrix();
-		pose.translate(2 * Q, 3 * Q);
-		disc(g, (R + 10) * Q, a(0x000000, 0.35f * alpha), 6);
-		pose.popMatrix();
-		disc(g, (R + 10) * Q, a(0xFF0B0D12, alpha), 7.5);
-		disc(g, (R + 9) * Q, a(0xFF94691F, alpha), 7.5);
-		disc(g, (R + 7) * Q, a(0xFFF5DB97, alpha), 7.5);
-		disc(g, (R + 4) * Q, a(0xFFC9A04A, alpha), 7.5);
-		disc(g, R * Q, a(0xFF0B0D12, alpha), 7.5);
+		disc(g, (R + 10) * Q, a(0xFF0B0D12, alpha), 3.75);
+		disc(g, (R + 9) * Q, a(0xFF94691F, alpha), 3.75);
+		disc(g, (R + 7) * Q, a(0xFFF5DB97, alpha), 3.75);
+		disc(g, (R + 4) * Q, a(0xFFC9A04A, alpha), 3.75);
+		disc(g, R * Q, a(0xFF0B0D12, alpha), 3.75);
 		pose.popMatrix();
 
-		// the wheel itself (turns)
+		// the wheel itself (turns). Slices take turns in two deep shades of the dragon's colour, and each has a band
+		// along its edge in the colour of what it holds, so the colour sits on the rim instead of filling the wheel.
 		pose.pushMatrix();
 		pose.rotate((float) Math.toRadians(angle));
 		pose.scale(1f / Q, 1f / Q);
+		int shadeA = mix(0xFF1A1E29, dragon, 0.20f), shadeB = mix(0xFF11141C, dragon, 0.10f);
 		for (int i = 0; i < WHEEL.length; i++) {
-			int col = colourOf(WHEEL[i]);
-			if (phase == 3 && i != target) col = mix(col, 0xFF151821, 0.6f);
-			ring(g, 16 * Q, (R - 1) * Q, i * SEG, (i + 1) * SEG, a(darken(col, 0.55f), alpha), a(col, alpha), 3.75);
+			boolean dim = phase == 3 && i != target;
+			int base = i % 2 == 0 ? shadeA : shadeB, band = accent(WHEEL[i]);
+			if (dim) {
+				base = mix(base, 0xFF0B0D12, 0.45f);
+				band = mix(band, 0xFF151821, 0.65f);
+			}
+			ring(g, 16 * Q, (R - 7) * Q, i * SEG, (i + 1) * SEG, a(darken(base, 0.7f), alpha), a(base, alpha), 2.5);
+			ring(g, (R - 7) * Q, (R - 1) * Q, i * SEG, (i + 1) * SEG, a(darken(band, 0.6f), alpha), a(band, alpha), 2.5);
+			// a thin highlight just inside the band
+			ring(g, (R - 8) * Q, (R - 7) * Q, i * SEG, (i + 1) * SEG, a(0xFFFFFFFF, (dim ? 0.04f : 0.12f) * alpha), a(0xFFFFFFFF, (dim ? 0.04f : 0.12f) * alpha), 2.5);
 		}
-		if (phase == 3 && target >= 0) {   // the winning segment pops out
-			int col = lighten(colourOf(WHEEL[target]), 0.12f + 0.1f * (float) Math.sin(since / 150.0));
-			ring(g, 16 * Q, (R + 2) * Q, target * SEG, (target + 1) * SEG, a(darken(col, 0.6f), alpha), a(col, alpha), 3.75);
+		if (phase == 3 && target >= 0) {   // the winning slice lights up in its own colour and pops out
+			int band = accent(WHEEL[target]);
+			int col = lighten(mix(shadeA, band, 0.45f), 0.06f + 0.06f * (float) Math.sin(since / 150.0));
+			ring(g, 16 * Q, (R - 6) * Q, target * SEG, (target + 1) * SEG, a(darken(col, 0.65f), alpha), a(col, alpha), 2.5);
+			ring(g, (R - 6) * Q, (R + 2) * Q, target * SEG, (target + 1) * SEG, a(band, alpha), a(lighten(band, 0.35f), alpha), 2.5);
 		}
 		pose.pushMatrix();   // dividers, turning a step at a time
 		for (int i = 0; i < WHEEL.length; i++) {
 			boolean edge = phase == 3 && (i == target || i == Math.floorMod(target + 1, WHEEL.length));
-			g.fill(-4, -(edge ? R + 2 : R - 1) * Q, 4, -16 * Q, edge ? a(0xFFFFFFFF, 0.85f * alpha) : a(0xFF0B0D12, 0.9f * alpha));
+			g.fill(-3, -(edge ? R + 2 : R - 1) * Q, 3, -16 * Q, edge ? a(0xFFFFF3C4, 0.9f * alpha) : a(0xFF07080C, 0.85f * alpha));
 			pose.rotate((float) Math.toRadians(SEG));
 		}
 		pose.popMatrix();
@@ -704,17 +723,48 @@ public final class LootWheel {
 
 	/** "DRAGON LOOT", the dragon's name, and your damage, eyes and weight. */
 	private static void header(GuiGraphicsExtractor g, Font font, int dragon, float alpha) {
-		centred(g, font, "D R A G O N   L O O T" + (test ? "   ·   T E S T" : ""), -R - 54, 0.62f, a(0xFF8A90A0, alpha));
+		String label = "D R A G O N   L O O T" + (test ? "   ·   T E S T" : "");
 		String title = type.isEmpty() ? "Dragon" : type + " Dragon";
-		centred(g, font, title, -R - 46, 1.35f, a(lighten(dragon, 0.08f), alpha));
-		int tw = Math.round(font.width(title) * 1.35f);
-		g.fill(-tw / 2, -R - 33, tw / 2, -R - 32, a(dragon, 0.6f * alpha));
+		int tw = Math.round(font.width(title) * 1.35f), lw = Math.round(font.width(label) * 0.62f);
+		int pw = Math.max(tw + 40, lw + 24), top = -R - 58, ph = 25;
+		// a plaque with a line in the dragon's colour along the top
+		Hud.panel(g, -pw / 2, top, pw, ph, 0.82f * alpha, 0x1C2030, 0x0E1118);
+		g.fill(-pw / 2 + 1, top, pw / 2 - 1, top + 1, a(dragon, 0.95f * alpha));
+		g.fill(-pw / 2 + 1, top + 1, pw / 2 - 1, top + 2, a(dragon, 0.25f * alpha));
+		centred(g, font, label, top + 4, 0.62f, a(0xFF8A90A0, alpha));
+		centred(g, font, title, top + 11, 1.35f, a(lighten(dragon, 0.08f), alpha));
+		diamond(g, -tw / 2 - 9, top + 16, a(dragon, alpha));
+		diamond(g, tw / 2 + 9, top + 16, a(dragon, alpha));
 		if (!test && place > 0) {
 			String sub = "#" + place + " damage  ·  " + eyes + " eye" + (eyes == 1 ? "" : "s") + (weight >= 0 ? "  ·  weight " + Math.round(weight) : "");
 			int sw = Math.round(font.width(sub) * 0.7f) + 12;
-			Hud.panel(g, -sw / 2, -R - 30, sw, 10, 0.75f * alpha, 0x1C2030, 0x10131C);
-			centred(g, font, sub, -R - 28, 0.7f, a(0xFFC9CED8, alpha));
+			Hud.panel(g, -sw / 2, -R - 31, sw, 10, 0.75f * alpha, 0x1C2030, 0x10131C);
+			centred(g, font, sub, -R - 29, 0.7f, a(0xFFC9CED8, alpha));
 		}
+	}
+
+	static final Identifier GLOW = Identifier.fromNamespaceAndPath("skyzen", "textures/gui/wheel_glow.png");
+	static final Identifier RAYS = Identifier.fromNamespaceAndPath("skyzen", "textures/gui/wheel_rays.png");
+
+	/** One of the wheel's soft textures, tinted, centred on (0, 0) with the given radius, turned by deg degrees. */
+	private static void texture(GuiGraphicsExtractor g, Identifier tex, int size, float radius, float deg, int colour) {
+		if ((colour >>> 24) < 3) return;
+		var pose = g.pose();
+		pose.pushMatrix();
+		pose.rotate((float) Math.toRadians(deg));
+		pose.scale(2 * radius / size, 2 * radius / size);
+		g.blit(RenderPipelines.GUI_TEXTURED, tex, -size / 2, -size / 2, 0, 0, size, size, size, size, colour);
+		pose.popMatrix();
+	}
+
+	/** A small diamond (a turned square) centred on (x, y). */
+	private static void diamond(GuiGraphicsExtractor g, float x, float y, int col) {
+		var pose = g.pose();
+		pose.pushMatrix();
+		pose.translate(x, y);
+		pose.rotate((float) Math.toRadians(45));
+		g.fill(-2, -2, 2, 2, col);
+		pose.popMatrix();
 	}
 
 	/** The card under the wheel: item icon, what you got and what it's worth. */
@@ -790,12 +840,32 @@ public final class LootWheel {
 		pose.popMatrix();
 	}
 
-	/** A ring slice from r0 to r1 (in 1/Q pixels) between two angles (degrees clockwise from the top), as thin turned bars. */
+	/**
+	 * A ring slice from r0 to r1 (in 1/Q pixels) between two angles (degrees clockwise from the top), as thin turned bars.
+	 * A see-through ring is drawn in thin bands: neighbouring bars overlap a little, and over a thick band those overlaps
+	 * would show up as darker spokes.
+	 */
 	private static void ring(GuiGraphicsExtractor g, int r0, int r1, double a0, double a1, int inner, int outer, double stepDeg) {
+		boolean seeThrough = (inner >>> 24) < 0xFF || (outer >>> 24) < 0xFF;
+		int band = 4 * Q;
+		if (seeThrough && r1 - r0 > band) {
+			int n = (int) Math.ceil((r1 - r0) / (double) band);
+			for (int k = 0; k < n; k++) {
+				int s0 = r0 + (r1 - r0) * k / n, s1 = r0 + (r1 - r0) * (k + 1) / n;
+				float t0 = (float) k / n, t1 = (float) (k + 1) / n;
+				ringBand(g, s0, s1, a0, a1, mixA(inner, outer, t0), mixA(inner, outer, t1), stepDeg);
+			}
+			return;
+		}
+		ringBand(g, r0, r1, a0, a1, inner, outer, stepDeg);
+	}
+
+	private static void ringBand(GuiGraphicsExtractor g, int r0, int r1, double a0, double a1, int inner, int outer, double stepDeg) {
 		double span = a1 - a0;
 		int n = Math.max(1, (int) Math.ceil(span / stepDeg));
 		double step = span / n;
-		int hw = (int) Math.ceil(r1 * Math.tan(Math.toRadians(step / 2))) + 1;
+		boolean seeThrough = (inner >>> 24) < 0xFF || (outer >>> 24) < 0xFF;
+		int hw = (int) Math.ceil(r1 * Math.tan(Math.toRadians(step / 2))) + (seeThrough ? 0 : 1);
 		g.pose().pushMatrix();
 		g.pose().rotate((float) Math.toRadians(a0 + step / 2));
 		float turn = (float) Math.toRadians(step);
@@ -804,6 +874,13 @@ public final class LootWheel {
 			g.pose().rotate(turn);
 		}
 		g.pose().popMatrix();
+	}
+
+	/** Mixes two colours including their alpha. */
+	private static int mixA(int c1, int c2, float t) {
+		int a1 = c1 >>> 24, a2 = c2 >>> 24;
+		int al = Math.round(a1 + (a2 - a1) * t);
+		return (al << 24) | (mix(c1, c2, t) & 0xFFFFFF);
 	}
 
 	private static String valueLine(Result r) {
@@ -835,6 +912,16 @@ public final class LootWheel {
 			case "Protector" -> 0xFF8E99A8;
 			case "Holy" -> 0xFFFFF0A0;
 			default -> 0xFFCCCCCC;
+		};
+	}
+
+	/** The colour of the band on each slice's edge (and of the slice when it wins). */
+	private static int accent(int kind) {
+		return switch (kind) {
+			case FRAGS -> 0xFF6E7486;
+			case AOTD -> 0xFFFFAA00;
+			case PET -> 0xFFFF5FA2;
+			default -> colourOf(kind);
 		};
 	}
 
