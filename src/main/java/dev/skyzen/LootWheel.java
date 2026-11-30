@@ -31,8 +31,10 @@ public final class LootWheel {
 	static final String[] TYPES = {"Superior", "Strong", "Wise", "Unstable", "Young", "Old", "Protector"};
 
 	// segment kinds
-	static final int CHEST = 0, HELM = 1, LEGS = 2, BOOTS = 3, AOTD = 4, PET = 5, FRAGS = 6, RARE = 7;
-	private static final int[] WHEEL = {CHEST, FRAGS, HELM, FRAGS, AOTD, FRAGS, LEGS, FRAGS, PET, FRAGS, BOOTS, RARE};
+	/** RARE is a drop that isn't on the wheel: it lands on one of the rare drops' slots and shows what it really is. */
+	static final int CHEST = 0, HELM = 1, LEGS = 2, BOOTS = 3, AOTD = 4, PET = 5, FRAGS = 6, RARE = 7,
+			CLAW = 8, HORN = 9, SCALE = 10, DYE = 11, SCROLL = 12;
+	private static final int[] WHEEL = {CHEST, FRAGS, HELM, CLAW, FRAGS, AOTD, HORN, FRAGS, PET, SCALE, FRAGS, LEGS, DYE, FRAGS, BOOTS, SCROLL};
 	private static final double SEG = 360.0 / WHEEL.length;
 	/** Wheel parts are drawn this many times finer than a GUI pixel (fill only takes whole numbers). */
 	private static final int Q = 4;
@@ -295,11 +297,11 @@ public final class LootWheel {
 		if (s.equals("Aspect of the Dragons")) return aotd();
 		if (PET_NAME.matcher(s).matches()) return pet(petRarity(name));
 		return switch (s) {
-			case "Dragon Claw" -> new Result(RARE, "Dragon Claw", "DRAGON_CLAW", 451, 2, 89);
-			case "Dragon Horn" -> new Result(RARE, "Dragon Horn", "DRAGON_HORN", 452, 2, 90);
-			case "Dragon Scale" -> new Result(RARE, "Dragon Scale", "DRAGON_SCALE", 295, 1, 77);
-			case "Pearlescent Dye" -> new Result(RARE, "Pearlescent Dye", "DYE_PEARLESCENT", 0, 2, 100);
-			case "Travel Scroll to Dragon's Nest" -> new Result(RARE, "Travel Scroll to Dragon's Nest", "DRAGON_NEST_TRAVEL_SCROLL", 250, 0, 50);
+			case "Dragon Claw" -> new Result(CLAW, "Dragon Claw", "DRAGON_CLAW", 451, 2, 89);
+			case "Dragon Horn" -> new Result(HORN, "Dragon Horn", "DRAGON_HORN", 452, 2, 90);
+			case "Dragon Scale" -> new Result(SCALE, "Dragon Scale", "DRAGON_SCALE", 295, 1, 77);
+			case "Pearlescent Dye" -> new Result(DYE, "Pearlescent Dye", "DYE_PEARLESCENT", 0, 2, 100);
+			case "Travel Scroll to Dragon's Nest" -> new Result(SCROLL, "Travel Scroll to Dragon's Nest", "DRAGON_NEST_TRAVEL_SCROLL", 250, 0, 50);
 			default -> null;
 		};
 	}
@@ -311,10 +313,11 @@ public final class LootWheel {
 			case "ASPECT_OF_THE_DRAGON" -> aotd();
 			case "LVL_1_LEGENDARY_ENDER_DRAGON", "ENDER_DRAGON;4" -> pet("Legendary");
 			case "LVL_1_EPIC_ENDER_DRAGON", "ENDER_DRAGON;3" -> pet("Epic");
-			case "DRAGON_CLAW" -> new Result(RARE, "Dragon Claw", id, 451, 2, 89);
-			case "DRAGON_HORN" -> new Result(RARE, "Dragon Horn", id, 452, 2, 90);
-			case "DRAGON_SCALE" -> new Result(RARE, "Dragon Scale", id, 295, 1, 77);
-			case "DYE_PEARLESCENT" -> new Result(RARE, "Pearlescent Dye", id, 0, 2, 100);
+			case "DRAGON_CLAW" -> new Result(CLAW, "Dragon Claw", id, 451, 2, 89);
+			case "DRAGON_HORN" -> new Result(HORN, "Dragon Horn", id, 452, 2, 90);
+			case "DRAGON_SCALE" -> new Result(SCALE, "Dragon Scale", id, 295, 1, 77);
+			case "DYE_PEARLESCENT" -> new Result(DYE, "Pearlescent Dye", id, 0, 2, 100);
+			case "DRAGON_NEST_TRAVEL_SCROLL" -> new Result(SCROLL, "Travel Scroll to Dragon's Nest", id, 250, 0, 50);
 			default -> null;
 		};
 	}
@@ -378,7 +381,7 @@ public final class LootWheel {
 		double speed = Math.max(120, omega);
 		double minDelta = speed * 2.6 / 4;    // ease-out quart starts at 4 x (distance / time)
 		for (int i = 0; i < WHEEL.length; i++) {
-			if (WHEEL[i] != want) continue;
+			if (WHEEL[i] != want && !(want == RARE && rareSlot(WHEEL[i]))) continue;
 			double under = i * SEG + SEG / 2 + offset;           // wheel angle that should end up under the pointer
 			double delta = mod(-under - angle, 360);
 			while (delta < minDelta) delta += 360;
@@ -476,7 +479,8 @@ public final class LootWheel {
 					SkyItems.modelled(Items.DIAMOND_SWORD, "ASPECT_OF_THE_DRAGON", "item/uncategorized/aspect_of_the_dragon"),
 					SkyItems.enderDragonPet("LEGENDARY"),
 					SkyItems.modelled(Items.PAPER, t + "_FRAGMENT", "item/uncategorized/" + t.toLowerCase(Locale.ROOT) + "_dragon_fragment"),
-					null};
+					null,
+					rareIcon("DRAGON_CLAW"), rareIcon("DRAGON_HORN"), rareIcon("DRAGON_SCALE"), rareIcon("DYE_PEARLESCENT"), rareIcon("DRAGON_NEST_TRAVEL_SCROLL")};
 		}
 		return icons[kind];
 	}
@@ -493,18 +497,30 @@ public final class LootWheel {
 			if (m.matches()) resultIcon = SkyItems.dragonArmour(m.group(1), m.group(2));
 			else resultIcon = switch (r.kind()) {
 				case PET -> SkyItems.enderDragonPet(r.id().contains("EPIC") ? "EPIC" : "LEGENDARY");
-				case RARE -> switch (r.id()) {
-					case "DRAGON_CLAW" -> SkyItems.modelled(Items.PAPER, r.id(), "item/reforge_stones/dragon_claw");
-					case "DRAGON_HORN" -> SkyItems.modelled(Items.PAPER, r.id(), "item/reforge_stones/dragon_horn");
-					case "DRAGON_SCALE" -> SkyItems.modelled(Items.PAPER, r.id(), "item/reforge_stones/dragon_scale");
-					case "DYE_PEARLESCENT" -> SkyItems.head(SkyItems.PEARLESCENT_DYE, r.id(), null);
-					case "DRAGON_NEST_TRAVEL_SCROLL" -> SkyItems.tagged(Items.MAP, r.id(), null);
-					default -> null;
-				};
+				case RARE -> null;   // not one we know: the gold question mark, unless the real item was seen
 				default -> icon(r.kind());
 			};
 		}
 		return resultIcon;
+	}
+
+	/**
+	 * A rare drop as Hypixel draws it. The reforge stones use Hypixel's models (loaded on the server); without them they'd
+	 * all be plain paper, so they fall back to a look-alike: a bone for the claw, a goat horn for the horn, a phantom
+	 * membrane for the scale.
+	 */
+	private static ItemStack rareIcon(String id) {
+		return switch (id) {
+			case "DRAGON_CLAW" -> SkyItems.modelled(Items.BONE, id, "item/reforge_stones/dragon_claw");
+			case "DRAGON_HORN" -> SkyItems.modelled(Items.GOAT_HORN, id, "item/reforge_stones/dragon_horn");
+			case "DRAGON_SCALE" -> SkyItems.modelled(Items.PHANTOM_MEMBRANE, id, "item/reforge_stones/dragon_scale");
+			case "DYE_PEARLESCENT" -> SkyItems.head(SkyItems.PEARLESCENT_DYE, id, null);
+			default -> SkyItems.tagged(Items.MAP, id, null);
+		};
+	}
+
+	static boolean rareSlot(int kind) {
+		return kind >= CLAW && kind <= SCROLL;
 	}
 
 	/** An item, or for null the gold "?" medallion, centred on (0, 0). */
@@ -607,15 +623,15 @@ public final class LootWheel {
 		for (int i = 0; i < WHEEL.length; i++) {
 			double rad = Math.toRadians(angle + i * SEG + SEG / 2);
 			boolean win = phase == 3 && i == target;
-			float r = R * (win ? 0.64f : 0.6f);
-			float s = phase != 3 ? 1f : win ? 1.2f + 0.08f * (float) Math.sin(since / 150.0) : 0.8f;
+			float r = R * (win ? 0.66f : 0.64f);
+			float s = phase != 3 ? 0.84f : win ? 1.2f + 0.08f * (float) Math.sin(since / 150.0) : 0.7f;
 			pose.pushMatrix();
 			pose.translate((float) Math.sin(rad) * r, (float) -Math.cos(rad) * r);
 			pose.scale(s, s);
 			// a soft shadow behind each picture so it stands out on its coloured slice
 			pose.pushMatrix();
 			pose.scale(1f / Q, 1f / Q);
-			disc(g, 10 * Q, a(0x000000, (win ? 0.42f : 0.28f) * alpha), 15);
+			disc(g, 9 * Q, a(0x000000, (win ? 0.42f : 0.28f) * alpha), 15);
 			pose.popMatrix();
 			drawIcon(g, font, win && result != null ? iconFor(result) : icon(WHEEL[i]), alpha);
 			pose.popMatrix();
@@ -801,7 +817,7 @@ public final class LootWheel {
 	}
 
 	private static int textColour(Result r) {
-		if (r.kind() == RARE) return hue((System.currentTimeMillis() % 3000) / 3000f);
+		if (r.kind() == RARE || r.kind() == DYE) return hue((System.currentTimeMillis() % 3000) / 3000f);
 		if (r.kind() == PET) return r.id().contains("EPIC") ? 0xFFD27BFF : 0xFFFFC23D;   // the pet's rarity colour
 		return lighten(colourOf(r.kind()), 0.15f);
 	}
@@ -831,7 +847,11 @@ public final class LootWheel {
 			case BOOTS -> darken(d, 0.74f);
 			case AOTD -> 0xFFFF9F1C;
 			case PET -> 0xFFFF5FA2;
-			case RARE -> hue((System.currentTimeMillis() % 3000) / 3000f);
+			case CLAW -> 0xFF4FB8F0;
+			case HORN -> 0xFFA77BFF;
+			case SCALE -> 0xFF3FCF96;
+			case SCROLL -> 0xFFB8A27A;
+			case DYE, RARE -> hue((System.currentTimeMillis() % 3000) / 3000f);   // pearlescent shimmer
 			default -> mix(0xFF1D2130, d, 0.16f);
 		};
 	}
@@ -920,7 +940,7 @@ public final class LootWheel {
 		else if (roll < 0.80) r = armor(t, new String[]{"Helmet", "Chestplate", "Leggings", "Boots"}[RNG.nextInt(4)]);
 		else if (roll < 0.88) r = aotd();
 		else if (roll < 0.95) r = pet(RNG.nextBoolean() ? "Epic" : "Legendary");
-		else r = new Result(RARE, "Dragon Horn", "DRAGON_HORN", 452, 2, 90);
+		else r = fromId(new String[]{"DRAGON_CLAW", "DRAGON_HORN", "DRAGON_SCALE", "DYE_PEARLESCENT", "DRAGON_NEST_TRAVEL_SCROLL"}[RNG.nextInt(5)]);
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.gui.screen() != null) mc.gui.setScreen(null);
 		start(t, -1, 0, 0, r);
