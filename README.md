@@ -50,27 +50,24 @@ Skyzen never clicks, bids, buys or sells anything for you.
 
 - Minecraft 26.2 with **Fabric Loader 0.19.5 or newer**
 - **Fabric API** for 26.2 in your mods folder too
-- **Java 25** to build it, once. Get Temurin 25 (JDK) from https://adoptium.net
 
-## Build it
+## Get the jar
 
-1. Right-click the zip and choose **Extract All**.
-2. Open the `skyzen` folder that has `gradlew.bat` in it. Extract All sometimes makes a folder inside a folder, so go in one more level if you need to.
-3. Click the address bar at the top of the window, paste this and press Enter:
-   ```
-   cmd /k "gradlew.bat build && explorer build\libs"
-   ```
-4. The first build downloads Minecraft and Fabric, so it takes a few minutes. When it says **BUILD SUCCESSFUL**, a folder opens with **skyzen-1.2.0.jar** in it.
+Every update is built automatically on GitHub, so there's nothing to build yourself. Open the repo's **Releases** page (https://github.com/kakuri123/Skyzen/releases); the newest build is at the top. Download the **skyzen-<version>.jar** under it.
 
-Don't double-click `gradlew.bat` on its own. That only runs a quick check and closes, so it doesn't make the mod.
+### Building it yourself (optional)
 
-### No Java? Let GitHub build it
+You need **Java 25** (Temurin 25 JDK from https://adoptium.net). Open the folder that has `gradlew.bat` in it, click the address bar, paste this and press Enter:
 
-Upload this folder (including the hidden `.github` folder) to a new GitHub repository. The **build** job in the Actions tab runs by itself. When it has a green tick, download **Artifacts**.
+```
+cmd /k "gradlew.bat build && explorer build\libs"
+```
+
+The first build downloads Minecraft and Fabric, so it takes a few minutes. When it says **BUILD SUCCESSFUL**, a folder opens with the jar in it.
 
 ## Install
 
-Copy `skyzen-1.2.0.jar` and Fabric API into your mods folder. For the normal launcher, press Windows+R and type `%appdata%\.minecraft\mods`. For Prism, Modrinth or CurseForge, use that profile's own mods folder.
+Copy the Skyzen jar and Fabric API into your mods folder, and delete the old Skyzen jar if there is one. For the normal launcher, press Windows+R and type `%appdata%\.minecraft\mods`. For Prism, Modrinth or CurseForge, use that profile's own mods folder.
 
 If you used Flip Finder Link before, delete `flipfinder-link-*.jar`. Skyzen replaces it and takes over your settings and Stonks history.
 
@@ -259,6 +256,17 @@ For foraging tree routes on Galatea, mining routes, anything you go round:
 - A route only shows on the island you made or imported it on. `/sz route load <name>`, `off`, `skip`, `back`, `restart`, `delete <name>`, and `/sz route` lists them with their PB laps.
 - How it draws: the boxes are invisible shulkers (a 1×1×1 box) that exist only on your screen, given Minecraft's glowing outline. You can't hit, click or bump into them, so etherwarps and clicks go straight through to the block. The server never knows about them.
 
+**Built-in foraging routes.** No need to record your own: `/sz route presets` lists them and `/sz route preset <name>` turns one on (or pick one in `/sz` → Routes → **Built-in route** and click **Load**). All four are for Galatea and only show there:
+
+| Route | By | Points | Notes |
+|---|---|---|---|
+| Fig (simple) | M2AT | 22 | 22 fig trees, no big figs. The most used fig route |
+| Fig (etherwarp) | scripttkittyy | 28 | M2AT's route with spots moved for etherwarping, plus some big trees |
+| Fig (small) | Kassumi_ | 13 | The plateau and beacon area. No etherwarp needed, just AOTE/AOTV |
+| Mangrove | M2AT | 20 | 15+ trees; each point is the best etherwarp spot on its tree |
+
+They were shared publicly on Waypointer's route library (waypointermod.com) by the people named. Loading one again later keeps your best lap.
+
 ### Coin log (`/sz coins`)
 
 Every time your purse changes, Skyzen checks what just happened in chat and writes it down with the reason. It knows bazaar buys and sells, buy orders, auction purchases, sales and fees, slayer quests, NPC buys and sells, the bank, Archfiend Dice and more. Small changes with nothing to explain them become "Mob coins", and anything else is "Other". `/sz coins` shows money in and out by reason this session, plus the latest changes. The coin box (off by default, `/sz` → Tools) shows the last few as they happen.
@@ -379,11 +387,9 @@ Points out the most valuable chest on your island.
 When a dragon you helped kill goes down (you placed an eye or did damage), a roulette wheel spins on screen and stops on your drop.
 
 - The segments are that dragon's armour (Chest, Helm, Legs, Boots), Aspect of the Dragons, the Ender Dragon pet, Fragments, and **???** for the rare ones (Dragon Claw, Horn, Scale, Pearlescent Dye).
-- It finds your drop from the items Hypixel drops for you (their SkyBlock ID), the name tags floating over them, or what you pick up. A drop it doesn't have on the wheel lands on **???** and shows its name.
+- It finds your drop from the items Hypixel drops for you after the kill: their SkyBlock ID says what they are, and the name tag floating right over an item names it when it has no ID. A name tag on its own (another player's Ender Dragon pet walking past, an NPC) never counts. It also watches what you pick up. A drop it doesn't have on the wheel lands on **???** and shows its name.
 - If nothing turns up it lands on Fragments (after about 6 seconds when your weight is low, 15 otherwise). If your drop turns up later, or you pick it up within a minute, the wheel spins again and lands on it ("FOUND IT!").
-- Big drops (pet, AOTD, Superior armour, Claw, Horn, Dye) get the fanfare, gold lights and sparks. Armour gets a level-up sound.
-- **Icons follow your texture pack.** Each icon is tagged with its SkyBlock ID, so if you use FurfSky Reborn (with the Catharsis mod it needs on 26.x), the wheel shows FurfSky's icons. The slot it lands on and the result card use the actual item Hypixel dropped for you, so they look exactly like your inventory. Without a SkyBlock texture pack you see vanilla stand-ins (diamond armour, a dragon head, a dragon egg, amethyst shards).
-- The line under the title shows your damage position, eyes and loot weight (the same formula SkyHanni uses).
+- **Icons look like they do in game.** The helmet is the dragon's own head, the chestplate, leggings and boots are the leather in that dragon's colours, the pet is the Ender Dragon pet head, and with Hypixel's resource pack loaded (it is on the server) the Aspect of the Dragons and the fragments use Hypixel's own models. The **???** slice is a gold question mark. The slot it lands on and the result card show the actual item Hypixel dropped for you when it's seen. Texture packs that retexture SkyBlock items by ID (FurfSky and the like) still apply.
 - The wheel is just for show: Hypixel has already decided your drop when the dragon dies.
 - Settings in `/sz` → Gambling: **Dragon loot wheel** on/off, **Wheel ticking**, **Wheel position** (middle, top, left, right), **Wheel size**, and **Spin** for a test. `/sz wheel` (or `/sz wheel superior`) spins a test wheel too.
 
@@ -467,6 +473,7 @@ Shows how many coins you're making for each skill, and overall.
 | `/sz orders` | Your bazaar orders and whether they're still on top. `clear` forgets them |
 | `/sz goal <kind> <amount>` | A goal (`coins 100m`, `bosses 50`, `xp farming 5m`, `zealots 1000`) with progress and ETA. `clear` removes it |
 | `/sz wheel` | Test spin of the dragon loot wheel. Add a dragon (`/sz wheel superior`) to pick which |
+| `/sz route presets` | The built-in Galatea foraging routes. `/sz route preset <name>` turns one on |
 | `/sz sinkers` | Icy Sinkers and Frozen Steves. `pc` sends it to party chat, `set <n>` sets the total, `reset` clears the Steve count |
 | `/sz timer <time> [name]` / `/sz alarm <time> [name]` | Timers and alarms, see above. `/sz timers` lists them |
 | `/sz stonks` | Your current round, recent rounds and total profit |
@@ -502,4 +509,4 @@ Shows how many coins you're making for each skill, and overall.
 
 ## Credits
 
-Built from the official Fabric example mod for 26.2 (CC0). Fish-bite detection follows the same "!!!" marker that Skyblocker uses, Bestiary, Pity and Skills tab lines and the skill XP action bar follow the formats SkyHanni reads, skill XP tables come from the NEU repo, and the sea creature spawn messages and rarities come from Skyblocker's list (github.com/SkyblockerMod/Skyblocker). Chat filter patterns, slayer, dungeon split and pet message texts follow Skyblocker's and SkyHanni's. RNG meter XP requirements come from the NEU repo (constants/rngscore.json), the RNG meter menu format from NEU, the 3× meter boost from the Hypixel wiki, route import formats from Skyblocker, the Kuudra slam floor colours, supply positions, safe spots and Elle's lines from Skyblocker's Kuudra helpers, the "moving or facing" rule from the Hypixel wiki, and the tentacle's build and 20-block reach from Phantom Addons' measurements. Data comes from Hypixel's public API, NotEnoughUpdates and SkyShards (MIT). MIT licence, see `LICENSE`.
+Built from the official Fabric example mod for 26.2 (CC0). Fish-bite detection follows the same "!!!" marker that Skyblocker uses, Bestiary, Pity and Skills tab lines and the skill XP action bar follow the formats SkyHanni reads, skill XP tables come from the NEU repo, and the sea creature spawn messages and rarities come from Skyblocker's list (github.com/SkyblockerMod/Skyblocker). Chat filter patterns, slayer, dungeon split and pet message texts follow Skyblocker's and SkyHanni's. RNG meter XP requirements come from the NEU repo (constants/rngscore.json), the RNG meter menu format from NEU, the 3× meter boost from the Hypixel wiki, route import formats from Skyblocker, the dragon item skins and colours from the NotEnoughUpdates item repo, the built-in foraging routes from M2AT, scripttkittyy and Kassumi_ (via waypointermod.com), the Kuudra slam floor colours, supply positions, safe spots and Elle's lines from Skyblocker's Kuudra helpers, the "moving or facing" rule from the Hypixel wiki, and the tentacle's build and 20-block reach from Phantom Addons' measurements. Data comes from Hypixel's public API, NotEnoughUpdates and SkyShards (MIT). MIT licence, see `LICENSE`.

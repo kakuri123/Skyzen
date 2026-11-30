@@ -6,14 +6,10 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.CustomData;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -77,6 +73,8 @@ public final class LootWheel {
 	static boolean late;
 	static double angle, omega;
 	private static long startAt, lastFrame, minStopAt, giveUpAt;
+	/** When the dragon died: loot has to have turned up after that (give or take a couple of seconds). */
+	private static long killAt;
 	static Result pending, result;
 	static int target = -1;
 	private static double stopFrom, stopDelta;
@@ -160,6 +158,7 @@ public final class LootWheel {
 		place = pos;
 		eyes = e;
 		test = forced != null;
+		killAt = test ? now : (downAt > 0 && now - downAt < 20_000 ? downAt : now);
 		lowWeight = w >= 0 && w < 250;   // usually just fragments and pearls under 250, but keep looking in case
 		phase = 1;
 		startAt = lastFrame = now;
@@ -182,7 +181,7 @@ public final class LootWheel {
 	/** Every client tick. */
 	static void tick(Minecraft mc) {
 		long now = System.currentTimeMillis();
-		boolean waiting = phase == 1 && pending == null && !test;
+		boolean waiting = phase == 1 && !test;   // keep looking until it starts slowing down: a better drop can still turn up
 		boolean watchingLate = phase != 1 && now < lateUntil;   // landed on Fragments: keep an eye out for a while
 		if ((waiting || watchingLate) && ++scanTicks % 5 == 0) scan(mc);
 		if (phase != 1) return;
@@ -191,34 +190,30 @@ public final class LootWheel {
 	}
 
 	/**
-	 * Looks for your loot: the dropped items themselves (their SkyBlock ID says what they are), and the name tags
-	 * floating over them. A drop Skyzen doesn't know still counts if it has a loot name tag over it.
+	 * Looks for your loot: items that turned up on the ground since the dragon died. An item's SkyBlock ID says what it
+	 * is; if it has none, the name tag Hypixel floats right over it does. A name tag on its own (another player's Ender
+	 * Dragon pet walking past, an NPC, a hologram) never counts: there has to be a dropped item under it.
 	 */
 	private static void scan(Minecraft mc) {
 		if (mc.player == null || mc.level == null) return;
 		var box = mc.player.getBoundingBox().inflate(200);
+		long newTicks = (System.currentTimeMillis() - killAt) / 50 + 60;   // spawned since the kill, with 3 s to spare
+		List<ArmorStand> tags = new ArrayList<>();
+		for (ArmorStand s : mc.level.getEntitiesOfClass(ArmorStand.class, box))
+			if (!old.contains(s.getUUID()) && s.getCustomName() != null && s.tickCount <= newTicks) tags.add(s);
 		Result best = null;
 		ItemStack bestStack = null;
-		List<ArmorStand> tags = new ArrayList<>();
-		for (ArmorStand s : mc.level.getEntitiesOfClass(ArmorStand.class, box)) {
-			if (old.contains(s.getUUID()) || s.getCustomName() == null) continue;
-			tags.add(s);
-			Result r = fromName(s.getCustomName());
-			if (r != null && (best == null || r.priority() > best.priority())) {
-				best = r;
-				bestStack = itemNear(mc, s, r);
-			}
-		}
 		for (ItemEntity e : mc.level.getEntitiesOfClass(ItemEntity.class, box)) {
-			if (old.contains(e.getUUID())) continue;
+			if (old.contains(e.getUUID()) || e.tickCount > newTicks) continue;
 			ItemStack st = e.getItem();
 			String id = Prices.key(st);
-			if (id.isEmpty()) continue;
-			Result r = fromId(id);
-			if (r == null && !filler(id) && tagNear(tags, e)) r = unknown(id, st);
+			ArmorStand tag = tagOver(tags, e);
+			Result r = id.isEmpty() ? null : fromId(id);
+			if (r == null && tag != null) r = fromName(tag.getCustomName());
+			if (r == null && !id.isEmpty() && !filler(id) && tag != null) r = unknown(id, st);
 			if (r != null && (best == null || r.priority() > best.priority())) {
 				best = r;
-				bestStack = st.copy();
+				bestStack = id.isEmpty() ? null : st.copy();
 			}
 		}
 		if (best != null) found(best, bestStack);
@@ -229,11 +224,11 @@ public final class LootWheel {
 		return id.endsWith("_FRAGMENT") || id.equals("ENDER_PEARL") || id.equals("ENCHANTED_ENDER_PEARL");
 	}
 
-	/** A loot name tag just above this item (Hypixel floats one over each of your drops). */
-	private static boolean tagNear(List<ArmorStand> tags, ItemEntity e) {
+	/** The loot name tag just above this item (Hypixel floats one over each of your drops), or null. */
+	private static ArmorStand tagOver(List<ArmorStand> tags, ItemEntity e) {
 		for (ArmorStand s : tags)
-			if (Math.abs(s.getX() - e.getX()) < 1.5 && Math.abs(s.getZ() - e.getZ()) < 1.5 && Math.abs(s.getY() - e.getY()) < 3) return true;
-		return false;
+			if (Math.abs(s.getX() - e.getX()) < 1.5 && Math.abs(s.getZ() - e.getZ()) < 1.5 && s.getY() - e.getY() > -1 && s.getY() - e.getY() < 3) return s;
+		return null;
 	}
 
 	/** A drop Skyzen doesn't have on the wheel: it lands on ??? and shows its name. */
@@ -246,9 +241,12 @@ public final class LootWheel {
 	/** Your drop was spotted: stop on it, or if the wheel already landed on Fragments, spin again for it. */
 	private static void found(Result r, ItemStack stack) {
 		long now = System.currentTimeMillis();
-		if (phase == 1 && pending == null) {
-			pending = r;
-			realStack = stack;
+		if (phase == 1) {
+			// still spinning freely: take it, or swap to it if it's better than what we had
+			if (pending == null || r.priority() > pending.priority()) {
+				pending = r;
+				realStack = stack;
+			}
 		} else if (phase != 1 && now < lateUntil && r.kind() != FRAGS) {
 			lateUntil = 0;
 			late = true;
@@ -268,7 +266,7 @@ public final class LootWheel {
 	/** An item you picked up (or that went into your sacks): a backup in case nothing was seen on the ground. */
 	static void onGain(String id) {
 		if (test) return;
-		boolean waiting = phase == 1 && pending == null;
+		boolean waiting = phase == 1;
 		boolean watchingLate = phase != 1 && System.currentTimeMillis() < lateUntil;
 		if (!waiting && !watchingLate) return;
 		Result r = fromId(id);
@@ -462,73 +460,70 @@ public final class LootWheel {
 	private static String iconsFor = "";
 
 	/**
-	 * A vanilla item tagged with a SkyBlock ID. Texture packs that retexture SkyBlock items by ID (FurfSky Reborn with
-	 * Catharsis, for example) then draw it as the real thing; without one you just see the vanilla item.
+	 * The wheel's pictures, drawn the way Hypixel draws them: the dragon's own helmet head and dyed armour, the Ender
+	 * Dragon pet's head, and (with Hypixel's resource pack loaded, as it is on the server) its models for the Aspect of the
+	 * Dragons and the fragments. The ??? slice gets a gold question mark instead of an item.
 	 */
-	static ItemStack skyblock(Item base, String id, String petInfo) {
-		ItemStack st = new ItemStack(base);
-		if (id != null) {
-			CompoundTag tag = new CompoundTag();
-			tag.putString("id", id);
-			if (petInfo != null) tag.putString("petInfo", petInfo);
-			st.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
-		}
-		return st;
-	}
-
 	private static ItemStack icon(int kind) {
 		if (icons == null || !iconsFor.equals(type)) {
 			iconsFor = type;
 			String t = type.isEmpty() ? "STRONG" : type.toUpperCase(Locale.ROOT);
 			icons = new ItemStack[]{
-					skyblock(Items.DIAMOND_CHESTPLATE, t + "_DRAGON_CHESTPLATE", null),
-					skyblock(Items.DRAGON_HEAD, t + "_DRAGON_HELMET", null),
-					skyblock(Items.DIAMOND_LEGGINGS, t + "_DRAGON_LEGGINGS", null),
-					skyblock(Items.DIAMOND_BOOTS, t + "_DRAGON_BOOTS", null),
-					skyblock(Items.DIAMOND_SWORD, "ASPECT_OF_THE_DRAGON", null),
-					skyblock(Items.DRAGON_EGG, "PET", petInfo("LEGENDARY")),
-					skyblock(Items.AMETHYST_SHARD, t + "_FRAGMENT", null),
-					skyblock(Items.NETHER_STAR, null, null)};
+					SkyItems.dragonArmour(t, "Chestplate"),
+					SkyItems.dragonArmour(t, "Helmet"),
+					SkyItems.dragonArmour(t, "Leggings"),
+					SkyItems.dragonArmour(t, "Boots"),
+					SkyItems.modelled(Items.DIAMOND_SWORD, "ASPECT_OF_THE_DRAGON", "item/uncategorized/aspect_of_the_dragon"),
+					SkyItems.enderDragonPet("LEGENDARY"),
+					SkyItems.modelled(Items.PAPER, t + "_FRAGMENT", "item/uncategorized/" + t.toLowerCase(Locale.ROOT) + "_dragon_fragment"),
+					null};
 		}
 		return icons[kind];
-	}
-
-	private static String petInfo(String tier) {
-		return "{\"type\":\"ENDER_DRAGON\",\"tier\":\"" + tier + "\"}";
 	}
 
 	private static ItemStack resultIcon;
 	private static Result resultIconFor;
 
-	/** What to draw for your drop: the real item if we saw it, otherwise a tagged stand-in. */
+	/** What to draw for your drop: the real item if we saw it, otherwise how Hypixel draws it. Null means the "?" medallion. */
 	static ItemStack iconFor(Result r) {
 		if (realStack != null && !realStack.isEmpty()) return realStack;
 		if (r != resultIconFor) {
 			resultIconFor = r;
-			resultIcon = switch (r.kind()) {
-				case PET -> skyblock(Items.DRAGON_EGG, "PET", petInfo(r.id().contains("EPIC") ? "EPIC" : "LEGENDARY"));
-				case RARE -> skyblock(switch (r.id()) {
-					case "DRAGON_CLAW" -> Items.BONE;
-					case "DRAGON_HORN" -> Items.GOAT_HORN;
-					case "DRAGON_SCALE" -> Items.PHANTOM_MEMBRANE;
-					case "DYE_PEARLESCENT" -> Items.PRISMARINE_CRYSTALS;
-					case "DRAGON_NEST_TRAVEL_SCROLL" -> Items.PAPER;
-					default -> Items.NETHER_STAR;
-				}, r.id().isEmpty() ? null : r.id(), null);
+			Matcher m = ARMOR_ID.matcher(r.id());
+			if (m.matches()) resultIcon = SkyItems.dragonArmour(m.group(1), m.group(2));
+			else resultIcon = switch (r.kind()) {
+				case PET -> SkyItems.enderDragonPet(r.id().contains("EPIC") ? "EPIC" : "LEGENDARY");
+				case RARE -> switch (r.id()) {
+					case "DRAGON_CLAW" -> SkyItems.modelled(Items.PAPER, r.id(), "item/reforge_stones/dragon_claw");
+					case "DRAGON_HORN" -> SkyItems.modelled(Items.PAPER, r.id(), "item/reforge_stones/dragon_horn");
+					case "DRAGON_SCALE" -> SkyItems.modelled(Items.PAPER, r.id(), "item/reforge_stones/dragon_scale");
+					case "DYE_PEARLESCENT" -> SkyItems.head(SkyItems.PEARLESCENT_DYE, r.id(), null);
+					case "DRAGON_NEST_TRAVEL_SCROLL" -> SkyItems.tagged(Items.MAP, r.id(), null);
+					default -> null;
+				};
 				default -> icon(r.kind());
 			};
 		}
 		return resultIcon;
 	}
 
-	/** The dropped item lying under your loot's name tag, if it's the same thing. */
-	private static ItemStack itemNear(Minecraft mc, ArmorStand stand, Result r) {
-		for (ItemEntity e : mc.level.getEntitiesOfClass(ItemEntity.class, stand.getBoundingBox().inflate(3))) {
-			ItemStack st = e.getItem();
-			Result seen = fromId(Prices.key(st));
-			if (seen != null && seen.kind() == r.kind() && (r.kind() != RARE || seen.id().equals(r.id()))) return st.copy();
+	/** An item, or for null the gold "?" medallion, centred on (0, 0). */
+	private static void drawIcon(GuiGraphicsExtractor g, Font font, ItemStack st, float alpha) {
+		if (st != null) {
+			g.item(st, -8, -8);
+			return;
 		}
-		return null;
+		var pose = g.pose();
+		pose.pushMatrix();
+		pose.scale(1f / Q, 1f / Q);
+		disc(g, 8 * Q, a(0xFF3A2C10, alpha), 15);
+		disc(g, 7 * Q, a(0xFFE9C46A, alpha), 15);
+		disc(g, 5 * Q + 2, a(0xFF8A5A12, alpha), 15);
+		pose.popMatrix();
+		pose.pushMatrix();
+		pose.scale(1.15f, 1.15f);
+		g.centeredText(font, "?", 0, -4, a(0xFFFFF3C4, alpha));
+		pose.popMatrix();
 	}
 
 	private static void draw(GuiGraphicsExtractor g, Font font, long now) {
@@ -617,7 +612,12 @@ public final class LootWheel {
 			pose.pushMatrix();
 			pose.translate((float) Math.sin(rad) * r, (float) -Math.cos(rad) * r);
 			pose.scale(s, s);
-			g.item(win && result != null ? iconFor(result) : icon(WHEEL[i]), -8, -8);
+			// a soft shadow behind each picture so it stands out on its coloured slice
+			pose.pushMatrix();
+			pose.scale(1f / Q, 1f / Q);
+			disc(g, 10 * Q, a(0x000000, (win ? 0.42f : 0.28f) * alpha), 15);
+			pose.popMatrix();
+			drawIcon(g, font, win && result != null ? iconFor(result) : icon(WHEEL[i]), alpha);
 			pose.popMatrix();
 		}
 
@@ -724,7 +724,7 @@ public final class LootWheel {
 		pose.pushMatrix();
 		pose.translate(x0 + 15, bh / 2f);
 		pose.scale(1.25f, 1.25f);
-		g.item(iconFor(result), -8, -8);
+		drawIcon(g, font, iconFor(result), alpha);
 		pose.popMatrix();
 		int tx = x0 + 29;
 		left(g, font, caption, tx, 4, 0.7f, a(capCol, alpha));
@@ -802,6 +802,7 @@ public final class LootWheel {
 
 	private static int textColour(Result r) {
 		if (r.kind() == RARE) return hue((System.currentTimeMillis() % 3000) / 3000f);
+		if (r.kind() == PET) return r.id().contains("EPIC") ? 0xFFD27BFF : 0xFFFFC23D;   // the pet's rarity colour
 		return lighten(colourOf(r.kind()), 0.15f);
 	}
 

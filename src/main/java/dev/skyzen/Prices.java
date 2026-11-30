@@ -231,7 +231,7 @@ public final class Prices {
 	// ---------- downloads ----------
 
 	private static InputStream get(String url) throws Exception {
-		HttpRequest req = HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(40)).header("User-Agent", "Skyzen/1.3").GET().build();
+		HttpRequest req = HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(40)).header("User-Agent", "Skyzen/" + SkyzenClient.VERSION).GET().build();
 		HttpResponse<InputStream> res = HTTP.send(req, HttpResponse.BodyHandlers.ofInputStream());
 		if (res.statusCode() != 200) {
 			res.body().close();

@@ -336,6 +336,8 @@ public class SettingsScreen extends Screen {
 				}))));
 		tabs.add(new Tab("Routes", "➹", List.of(
 				new Info("Route", () -> "/sz route lists them all.", Routes::text),
+				new Choice("Built-in route", () -> "Galatea foraging routes, ready to go.", () -> c.routePreset, v -> c.routePreset = v, RoutePresets::names, null),
+				new Action("Use it", () -> RoutePresets.blurb(c.routePreset), () -> "Load", () -> Trackers.chat(RoutePresets.install(RoutePresets.ALL.get(Math.floorMod(c.routePreset, RoutePresets.ALL.size()))))),
 				new Action("Record one", () -> "Then etherwarp along it. Click again to save.", () -> Routes.recording != null ? "Stop + save" : "Start", () -> Trackers.chat(Routes.recording != null ? Routes.stopRecording() : Routes.startRecording("Route " + (c.routes.size() + 1)))),
 				new Action("Paste a route", () -> "Skyblocker, Skytils or Coleweight, from your clipboard.", () -> "Import", () -> Trackers.chat(Routes.importClipboard("Pasted " + (c.routes.size() + 1)))),
 				new Action("Share this route", () -> "Copies it (Coleweight format).", () -> "Copy", () -> Trackers.chat(Routes.exportClipboard(""))),
@@ -354,7 +356,7 @@ public class SettingsScreen extends Screen {
 				new Info("Chests saved", () -> "/sz chests lists the top 10.", Chests::savedText),
 				new Action("Saved chests", () -> "Forgets this profile's chests.", () -> "Forget", Chests::clear))));
 		tabs.add(new Tab("About", "?", List.of(
-				new Info("Skyzen", () -> "SkyBlock helper for Minecraft 26.2.", () -> "v1.2.0"),
+				new Info("Skyzen", () -> "SkyBlock helper for Minecraft 26.2.", () -> "v" + SkyzenClient.VERSION),
 				new Info("/sz", () -> "Opens this window.", () -> ""),
 				new Info("/sz flips", () -> "Top flips in chat. O opens the newest.", () -> ""),
 				new Info("/sz hud", () -> "Move and resize the HUD boxes.", () -> ""),
@@ -630,7 +632,7 @@ public class SettingsScreen extends Screen {
 		g.pose().scale(1.5f, 1.5f);
 		g.text(font, "Skyzen", 0, 0, TEXT);
 		g.pose().popMatrix();
-		g.text(font, "v1.2", px + 22 + Math.round(font.width("Skyzen") * 1.5f) + 6, py + 12, DIM);
+		g.text(font, "v" + SkyzenClient.VERSION, px + 22 + Math.round(font.width("Skyzen") * 1.5f) + 6, py + 12, DIM);
 		String tag = "SkyBlock helper";
 		int cx = px + pw - 20;
 		closeBtn = new int[]{cx, py + 7, 14, 14};

@@ -444,6 +444,8 @@ public final class Config {
 	/** STAND STILL / LOOK AWAY while you're picking up a supply a tentacle can reach. */
 	public boolean kuudraPickup = true;
 	public boolean kuudraSafeSpots = true;
+	/** Index into RoutePresets.ALL picked in the Routes tab. */
+	public int routePreset;
 	public Box kuudraBox = new Box(0.74, 0.06);
 	/** "T5|Supplies" → best time for that phase in ms; "T5|Total" for the whole run. */
 	public Map<String, Long> kuudraPbs = new LinkedHashMap<>();
@@ -602,6 +604,7 @@ public final class Config {
 			c.enrichColour = Math.floorMod(c.enrichColour, Slayer.COLOURS.length);
 			c.recombColour = Math.floorMod(c.recombColour, Slayer.COLOURS.length);
 			c.dropGuardLimit = Math.floorMod(c.dropGuardLimit, DropGuard.LIMITS.length);
+			c.routePreset = Math.floorMod(c.routePreset, RoutePresets.ALL.size());
 			if (c.invBox == null) c.invBox = new Box(0.40, 0.48);
 			if (c.bzBox == null) c.bzBox = new Box(0.40, 0.34);
 			if (c.kuudraBox == null) c.kuudraBox = new Box(0.74, 0.06);

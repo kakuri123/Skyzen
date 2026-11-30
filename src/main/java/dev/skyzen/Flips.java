@@ -77,7 +77,7 @@ public final class Flips {
 	static String ping() {
 		lastContact = System.currentTimeMillis();
 		boolean inGame = Minecraft.getInstance().player != null;
-		return "{\"ok\":true,\"mod\":\"skyzen\",\"version\":\"1.2.0\",\"inGame\":" + inGame + ",\"muted\":" + muted + "}";
+		return "{\"ok\":true,\"mod\":\"skyzen\",\"version\":\"" + SkyzenClient.VERSION + "\",\"inGame\":" + inGame + ",\"muted\":" + muted + "}";
 	}
 
 	static String open(String body) {

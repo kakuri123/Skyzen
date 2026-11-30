@@ -526,14 +526,14 @@ public final class Routes {
 	static void showList(FabricClientCommandSource src) {
 		Config c = Config.get();
 		if (c.routes.isEmpty()) {
-			src.sendFeedback(Component.literal("[SZ] No routes yet. /sz route record <name> and etherwarp along it, or copy one and /sz route import <name>.").withStyle(ChatFormatting.GRAY));
+			src.sendFeedback(Component.literal("[SZ] No routes yet. /sz route presets has ready-made foraging routes, or /sz route record <name> and etherwarp along it, or copy one and /sz route import <name>.").withStyle(ChatFormatting.GRAY));
 			return;
 		}
 		src.sendFeedback(Component.literal("[SZ] Routes").withStyle(ChatFormatting.GOLD));
 		for (Config.Route r : c.routes)
 			src.sendFeedback(Component.literal("  " + (r.name.equalsIgnoreCase(c.routeActive) ? "▶ " : "  ") + r.name + " · " + r.points.size() + " points" + (r.island.isEmpty() ? "" : " · " + r.island)
 					+ (r.pbLap > 0 ? " · PB " + SlayerTracker.time(r.pbLap) + " (" + r.laps + " laps)" : "")).withStyle(r.name.equalsIgnoreCase(c.routeActive) ? ChatFormatting.GREEN : ChatFormatting.YELLOW));
-		src.sendFeedback(Component.literal("  load <name> · off · record <name> · add · undo · stop · import <name> · export [name] · delete <name> · skip · back · restart").withStyle(ChatFormatting.DARK_GRAY));
+		src.sendFeedback(Component.literal("  load <name> · presets · preset <name> · off · record <name> · add · undo · stop · import <name> · export [name] · delete <name> · skip · back · restart").withStyle(ChatFormatting.DARK_GRAY));
 	}
 
 	static String text() {

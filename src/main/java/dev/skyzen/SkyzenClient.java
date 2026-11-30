@@ -43,6 +43,9 @@ import java.util.function.Supplier;
 public class SkyzenClient implements ClientModInitializer {
 	public static final String MOD_ID = "skyzen";
 	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+	/** This build's version, from fabric.mod.json (which gets it from gradle.properties). */
+	public static final String VERSION = net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer(MOD_ID)
+			.map(m -> m.getMetadata().getVersion().getFriendlyString()).orElse("dev");
 	static final LinkServer SERVER = new LinkServer();
 	static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "main"));
 	/** One key press opens the newest flip. Change it in Options > Controls > Key Binds > Skyzen. */
@@ -390,6 +393,19 @@ public class SkyzenClient implements ClientModInitializer {
 						ctx.getSource().sendFeedback(Routes.off());
 						return 1;
 					}))
+					.then(ClientCommands.literal("presets").executes(ctx -> {
+						RoutePresets.show(ctx.getSource());
+						return 1;
+					}))
+					.then(ClientCommands.literal("preset")
+						.executes(ctx -> {
+							RoutePresets.show(ctx.getSource());
+							return 1;
+						})
+						.then(ClientCommands.argument("name", StringArgumentType.greedyString()).executes(ctx -> {
+							ctx.getSource().sendFeedback(RoutePresets.install(StringArgumentType.getString(ctx, "name")));
+							return 1;
+						})))
 					.then(ClientCommands.literal("record").then(ClientCommands.argument("name", StringArgumentType.greedyString()).executes(ctx -> {
 						ctx.getSource().sendFeedback(Routes.startRecording(StringArgumentType.getString(ctx, "name")));
 						return 1;
