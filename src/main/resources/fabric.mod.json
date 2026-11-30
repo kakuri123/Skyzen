@@ -1,0 +1,22 @@
+{
+	"schemaVersion": 1,
+	"id": "skyzen",
+	"version": "${version}",
+	"name": "Skyzen",
+	"description": "SkyBlock helper: flip alerts you open with one key, a Stock of Stonks profit tracker, a louder custom fishing bite sound, and movable HUD boxes. Pairs with the Skyzen web page. It never clicks, bids or buys anything for you.",
+	"authors": ["Skyzen"],
+	"license": "MIT",
+	"environment": "client",
+	"entrypoints": {
+		"client": ["dev.skyzen.SkyzenClient"]
+	},
+	"mixins": [
+		"skyzen.mixins.json"
+	],
+	"depends": {
+		"fabricloader": ">=0.19.5",
+		"minecraft": "~26.2",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}

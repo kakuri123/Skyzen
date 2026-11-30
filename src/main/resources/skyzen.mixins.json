@@ -1,0 +1,19 @@
+{
+	"required": true,
+	"package": "dev.skyzen.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"ClientLevelMixin",
+		"ContainerScreenAccessor",
+		"ContainerSlotMixin",
+		"EntityGlowMixin",
+		"EntityRendererGlowMixin",
+		"HudTitleMixin",
+		"LocalPlayerDropMixin",
+		"MarkerLivingMixin",
+		"MarkerShulkerMixin"
+	],
+	"injectors": {
+		"defaultRequire": 0
+	}
+}

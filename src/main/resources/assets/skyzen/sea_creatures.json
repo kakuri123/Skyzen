@@ -1,0 +1,521 @@
+{
+"_note": "Sea creature spawn messages and rarities (facts from Hypixel SkyBlock), collected by the Skyblocker project (github.com/SkyblockerMod/Skyblocker). Update this list when Hypixel adds creatures.",
+"creatures": [
+[
+"Squid",
+"A Squid appeared.",
+"COMMON",
+"Basic"
+],
+[
+"Sea Walker",
+"You caught a Sea Walker.",
+"COMMON",
+"Basic"
+],
+[
+"Sea Witch",
+"It looks like you've disrupted the Sea Witch's brewing session. Watch out, she's furious!",
+"UNCOMMON",
+"Basic"
+],
+[
+"Sea Archer",
+"You reeled in a Sea Archer.",
+"UNCOMMON",
+"Basic"
+],
+[
+"Rider of the Deep",
+"The Rider of the Deep has emerged.",
+"UNCOMMON",
+"Basic"
+],
+[
+"Catfish",
+"Huh? A Catfish!",
+"RARE",
+"Basic"
+],
+[
+"Sea Leech",
+"Gross! A Sea Leech!",
+"RARE",
+"Basic"
+],
+[
+"Guardian Defender",
+"You've discovered a Guardian Defender of the sea.",
+"EPIC",
+"Basic"
+],
+[
+"Deep Sea Protector",
+"You have awoken the Deep Sea Protector, prepare for a battle!",
+"EPIC",
+"Basic"
+],
+[
+"Water Hydra",
+"The Water Hydra has come to test your strength.",
+"LEGENDARY",
+"Basic"
+],
+[
+"Dumpster Diver",
+"A Dumpster Diver has emerged from the swamp!",
+"UNCOMMON",
+"Backwater Bayou"
+],
+[
+"Trash Gobbler",
+"The Trash Gobbler is hungry for you!",
+"COMMON",
+"Backwater Bayou"
+],
+[
+"Banshee",
+"The desolate wail of a Banshee breaks the silence.",
+"RARE",
+"Backwater Bayou"
+],
+[
+"Bayou Sludge",
+"A swampy mass of slime emerges, the Bayou Sludge!",
+"EPIC",
+"Backwater Bayou"
+],
+[
+"Alligator",
+"A long snout breaks the surface of the water. It's an Alligator!",
+"LEGENDARY",
+"Backwater Bayou"
+],
+[
+"Titanoboa",
+"A massive Titanoboa surfaces. It's body stretches as far as the eye can see.",
+"MYTHIC",
+"Backwater Bayou"
+],
+[
+"Atoll Croaker",
+"An inquisitive Atoll Croaker takes the bait!",
+"COMMON",
+"Lotus Atoll"
+],
+[
+"Puddle Jumper",
+"A Puddle Jumper is preparing for liftoff—cast your rod into it and hold on tight!",
+"LEGENDARY",
+"Lotus Atoll"
+],
+[
+"Lotus Guardian",
+"A Lotus Guardian emerges, ready to protect the Atoll.",
+"UNCOMMON",
+"Lotus Atoll"
+],
+[
+"gorF",
+"What even is that?! A... gorF?",
+"RARE",
+"Lotus Atoll"
+],
+[
+"Frog Prince",
+"Bow down before the Frog Prince... or pay the hefty price!",
+"MYTHIC",
+"Lotus Atoll"
+],
+[
+"Drowned Captain",
+"A Drowned Captain takes hold of your bobber!",
+"EPIC",
+"Lotus Atoll"
+],
+[
+"Bogged",
+"You've hooked a Bogged!",
+"COMMON",
+"Moonglade Marsh"
+],
+[
+"Wetwing",
+"Look! A Wetwing emerges!",
+"UNCOMMON",
+"Moonglade Marsh"
+],
+[
+"Tadgang",
+"A gang of Liltads!",
+"RARE",
+"Moonglade Marsh"
+],
+[
+"Ent",
+"You've hooked an Ent, as ancient as the forest itself.",
+"EPIC",
+"Moonglade Marsh"
+],
+[
+"Stridersurfer",
+"You caught a Stridersurfer.",
+"RARE",
+"Moonglade Marsh"
+],
+[
+"The Loch Emperor",
+"The Loch Emperor arises from the depths.",
+"LEGENDARY",
+"Moonglade Marsh"
+],
+[
+"Nessie",
+"You've caused a disturbance in the loch. Could it be... Nessie?",
+"MYTHIC",
+"Moonglade Marsh"
+],
+[
+"Haggard",
+"A Haggard stumbles to the shore, ready for a fight!",
+"COMMON",
+"Torrhus Canyon"
+],
+[
+"Brineling",
+"A Brineling interrupts you with a stream of bubbles!",
+"UNCOMMON",
+"Torrhus Canyon"
+],
+[
+"Sprawl",
+"A Sprawl emerges from the blue, and it's looking for you!",
+"RARE",
+"Torrhus Canyon"
+],
+[
+"Torrid",
+"The laughter of a Torrid echoes through the air.",
+"EPIC",
+"Torrhus Canyon"
+],
+[
+"Silkbreeze",
+"Something zips through the air - it's a Silkbreeze!",
+"LEGENDARY",
+"Torrhus Canyon"
+],
+[
+"Giant Isopod",
+"A Giant Isopod was dredged up from the depths!",
+"MYTHIC",
+"Torrhus Canyon"
+],
+[
+"Fried Chicken",
+"Smells of burning. Must be a Fried Chicken.",
+"COMMON",
+"Crimson Isle"
+],
+[
+"Volcanic Snail",
+"You feel a burning sensation as you reel in a Volcanic Snail!",
+"UNCOMMON",
+"Crimson Isle"
+],
+[
+"Fireproof Witch",
+"Trouble's brewing, it's a Fireproof Witch!",
+"RARE",
+"Crimson Isle"
+],
+[
+"Magma Slug",
+"From beneath the lava appears a Magma Slug.",
+"UNCOMMON",
+"Crimson Isle"
+],
+[
+"Moogma",
+"You hear a faint Moo from the lava... A Moogma appears.",
+"UNCOMMON",
+"Crimson Isle"
+],
+[
+"Lava Leech",
+"A small but fearsome Lava Leech emerges.",
+"RARE",
+"Crimson Isle"
+],
+[
+"Pyroclastic Worm",
+"You feel the heat radiating as a Pyroclastic Worm surfaces.",
+"RARE",
+"Crimson Isle"
+],
+[
+"Magma Pillar",
+"A Magma Pillar rises from the lava.",
+"EPIC",
+"Crimson Isle"
+],
+[
+"Lava Flame",
+"A Lava Flame flies out from beneath the lava.",
+"RARE",
+"Crimson Isle"
+],
+[
+"Fire Eel",
+"A Fire Eel slithers out from the depths.",
+"RARE",
+"Crimson Isle"
+],
+[
+"Taurus",
+"Taurus and his steed emerge.",
+"EPIC",
+"Crimson Isle"
+],
+[
+"Thunder",
+"You hear a massive rumble as Thunder emerges.",
+"MYTHIC",
+"Crimson Isle"
+],
+[
+"Fiery Scuttler",
+"A Fiery Scuttler inconspicuously waddles up to you, friends in tow.",
+"LEGENDARY",
+"Crimson Isle"
+],
+[
+"Lord Jawbus",
+"You have angered a legendary creature... Lord Jawbus has arrived.",
+"MYTHIC",
+"Crimson Isle"
+],
+[
+"Ragnarok",
+"The sky darkens and the air thickens. The end times are upon us: Ragnarok is here.",
+"MYTHIC",
+"Crimson Isle"
+],
+[
+"Frosty",
+"It's a snowman! He looks harmless.",
+"COMMON",
+"Winter Island"
+],
+[
+"Frozen Steve",
+"Frozen Steve fell into the pond long ago, never to resurface...until now!",
+"COMMON",
+"Winter Island"
+],
+[
+"Grinch",
+"The Grinch stole Jerry's Gifts...get them back!",
+"UNCOMMON",
+"Winter Island"
+],
+[
+"Yeti",
+"What is this creature!?",
+"LEGENDARY",
+"Winter Island"
+],
+[
+"Nutcracker",
+"You found a forgotten Nutcracker laying beneath the ice.",
+"LEGENDARY",
+"Winter Island"
+],
+[
+"Reindrake",
+"A Reindrake forms from the depths.",
+"LEGENDARY",
+"Winter Island"
+],
+[
+"Jumpin' Jack",
+"Watch out! It's Jumpin' Jack.",
+"COMMON",
+"Spooky"
+],
+[
+"Scarecrow",
+"Phew! It's only a Scarecrow.",
+"COMMON",
+"Spooky"
+],
+[
+"Nightmare",
+"You hear trotting from beneath the waves, you caught a Nightmare.",
+"RARE",
+"Spooky"
+],
+[
+"Werewolf",
+"It must be a full moon, a Werewolf appears.",
+"EPIC",
+"Spooky"
+],
+[
+"Phantom Fisher",
+"The spirit of a long lost Phantom Fisher has come to haunt you.",
+"LEGENDARY",
+"Spooky"
+],
+[
+"Grim Reaper",
+"This can't be! The manifestation of death himself!",
+"LEGENDARY",
+"Spooky"
+],
+[
+"Nurse Shark",
+"A tiny fin emerges from the water, you've caught a Nurse Shark.",
+"COMMON",
+"Shark"
+],
+[
+"Blue Shark",
+"You spot a fin as blue as the water it came from, it's a Blue Shark.",
+"UNCOMMON",
+"Shark"
+],
+[
+"Tiger Shark",
+"A striped beast bounds from the depths, the wild Tiger Shark!",
+"EPIC",
+"Shark"
+],
+[
+"Great White Shark",
+"Hide no longer, a Great White Shark has tracked your scent and thirsts for your blood!",
+"LEGENDARY",
+"Shark"
+],
+[
+"Frog Man",
+"Is it a frog? Is it a man? Well, yes, sorta, IT'S FROG MAN!!!!!!",
+"COMMON",
+"Hotspot"
+],
+[
+"Inkling",
+"You get an inkling that you've caught... an Inkling!",
+"UNCOMMON",
+"Hotspot"
+],
+[
+"Snapping Turtle",
+"A Snapping Turtle is coming your way, and it's ANGRY!",
+"RARE",
+"Hotspot"
+],
+[
+"Blue Ringed Octopus",
+"A garish set of tentacles arise. It's a Blue Ringed Octopus!",
+"LEGENDARY",
+"Hotspot"
+],
+[
+"Wiki Tiki",
+"The water bubbles and froths. A massive form emerges- you have disturbed the Wiki Tiki! You shall pay the price.",
+"MYTHIC",
+"Hotspot"
+],
+[
+"Small Mithril Grubber",
+"A leech of the mines surfaces... you've caught a Mithril Grubber.",
+"UNCOMMON",
+"Special"
+],
+[
+"Medium Mithril Grubber",
+"A leech of the mines surfaces... you've caught a Medium Mithril Grubber.",
+"UNCOMMON",
+"Special"
+],
+[
+"Large Mithril Grubber",
+"A leech of the mines surfaces... you've caught a Large Mithril Grubber.",
+"UNCOMMON",
+"Special"
+],
+[
+"Bloated Mithril Grubber",
+"A leech of the mines surfaces... you've caught a Bloated Mithril Grubber.",
+"UNCOMMON",
+"Special"
+],
+[
+"Oasis Sheep",
+"An Oasis Sheep appears from the water.",
+"UNCOMMON",
+"Special"
+],
+[
+"Oasis Rabbit",
+"An Oasis Rabbit appears from the water.",
+"UNCOMMON",
+"Special"
+],
+[
+"Carrot King",
+"Is this even a fish? It's the Carrot King!",
+"RARE",
+"Special"
+],
+[
+"Agarimoo",
+"Your Chumcap Bucket trembles, it's an Agarimoo.",
+"RARE",
+"Special"
+],
+[
+"Water Worm",
+"A Water Worm surfaces!",
+"RARE",
+"Special"
+],
+[
+"Poisoned Water Worm",
+"A Poisoned Water Worm surfaces!",
+"RARE",
+"Special"
+],
+[
+"Flaming Worm",
+"A Flaming Worm surfaces from the depths!",
+"RARE",
+"Special"
+],
+[
+"Lava Blaze",
+"A Lava Blaze has surfaced from the depths!",
+"EPIC",
+"Special"
+],
+[
+"Lava Pigman",
+"A Lava Pigman arose from the depths!",
+"EPIC",
+"Special"
+],
+[
+"Abyssal Miner",
+"An Abyssal Miner breaks out of the water!",
+"LEGENDARY",
+"Special"
+],
+[
+"Plhlegblast",
+"WOAH! A Plhlegblast appeared.",
+"MYTHIC",
+"Special"
+]
+]
+}

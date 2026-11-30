@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skyzen · Fishing alert</title>
+<style id="sz-style">
+:root {
+  --bg: #0f1218; --panel: #171b24; --line: #262c38; --text: #e8eaf0; --dim: #8a90a0;
+  --idle: #4fd1c5; --off: #5b6170; --bite: #ff4d4f; --warn: #ffb347;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--text); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; display: flex; flex-direction: column; }
+body.flash { animation: flash .25s steps(1) 6; }
+@keyframes flash { 50% { background: var(--bite); } }
+body.flash .bite .dot { background: #fff; color: var(--bite); }
+body.rflash { animation: rflash .3s steps(1) 8; }
+@keyframes rflash { 50% { background: var(--rc, #ffaa00); } }
+.r-COMMON { --rc: #e8eaf0; } .r-UNCOMMON { --rc: #55ff55; } .r-RARE { --rc: #6b8cff; } .r-EPIC { --rc: #c04fd6; } .r-LEGENDARY { --rc: #ffaa00; } .r-MYTHIC { --rc: #ff55ff; }
+#rare-line { font-weight: 700; color: var(--rc, var(--dim)); min-height: 1.2em; font-size: 15px; }
+#stonks-line { font-weight: 700; color: var(--warn); font-size: 15px; font-variant-numeric: tabular-nums; }
+#stonks-line.soon { color: var(--bite); }
+body.sflash { animation: rflash .3s steps(1) 8; --rc: #ffaa00; }
+#rares { width: 100%; max-width: 440px; display: grid; gap: 8px; }
+#rares:empty { display: none; }
+.rare { display: flex; align-items: center; gap: 10px; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--rc); border-radius: 10px; padding: 9px 12px; }
+.rare .t { flex: 1; min-width: 0; }
+.rare b { color: var(--rc); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rare span { color: var(--dim); font-size: 12.5px; }
+.rare button { padding: 2px 8px; }
+#rares-head { display: flex; justify-content: space-between; align-items: center; color: var(--dim); font-size: 12.5px; }
+body.flash .bite #big, body.flash .bite #small { color: #fff; }
+main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px 16px; }
+#status { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+.dot { width: 140px; height: 140px; border-radius: 50%; background: var(--off); display: grid; place-items: center; font: 800 44px/1 system-ui, sans-serif; color: #10131a; box-shadow: 0 0 0 10px color-mix(in srgb, var(--off) 20%, transparent); transition: background .15s, box-shadow .15s; }
+.idle .dot { background: var(--idle); box-shadow: 0 0 0 10px color-mix(in srgb, var(--idle) 22%, transparent); animation: breathe 2.4s ease-in-out infinite; }
+.bite .dot { background: var(--bite); box-shadow: 0 0 0 16px color-mix(in srgb, var(--bite) 35%, transparent); animation: none; color: #fff; }
+.nogame .dot { background: var(--warn); }
+@keyframes breathe { 50% { box-shadow: 0 0 0 18px color-mix(in srgb, var(--idle) 10%, transparent); } }
+#big { font-size: 26px; font-weight: 700; letter-spacing: .01em; }
+#small { color: var(--dim); font-size: 14px; min-height: 1.4em; }
+.bite #big { color: var(--bite); }
+.controls { width: 100%; max-width: 440px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: grid; gap: 12px; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.row label { color: var(--text); }
+.row .hint { color: var(--dim); font-size: 12.5px; }
+button { font: inherit; color: var(--text); background: #2a303c; border: 1px solid #353c4a; border-radius: 8px; padding: 7px 12px; cursor: pointer; }
+button:hover { background: #333a48; }
+button.primary { background: var(--idle); color: #0d1016; border-color: transparent; font-weight: 700; }
+button.primary:hover { filter: brightness(1.08); }
+select, input[type=range] { font: inherit; accent-color: var(--idle); }
+.vol { display: flex; align-items: center; gap: 8px; }
+.vol input { width: 130px; }
+.vol output { min-width: 3.2em; text-align: right; color: var(--dim); font-variant-numeric: tabular-nums; }
+select { color: var(--text); background: #2a303c; border: 1px solid #353c4a; border-radius: 8px; padding: 6px 8px; }
+input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--idle); }
+#start-box { text-align: center; display: grid; gap: 8px; }
+#start-box p { margin: 0; color: var(--dim); font-size: 13.5px; }
+footer { color: #5d6372; font-size: 12px; text-align: center; padding: 0 16px 14px; }
+/* compact look inside the always-on-top pop-out */
+body.pip main { padding: 8px; gap: 6px; }
+body.pip .dot { width: 64px; height: 64px; font-size: 22px; box-shadow: none; }
+body.pip #big { font-size: 17px; }
+body.pip #small { font-size: 12px; }
+@media (max-width: 420px) { .dot { width: 110px; height: 110px; font-size: 36px; } }
+</style>
+</head>
+<body>
+<main>
+  <div id="status" class="nogame" aria-live="assertive">
+    <div class="dot" id="dot">…</div>
+    <div id="big">Connecting to Minecraft…</div>
+    <div id="small"></div>
+    <div id="rare-line"></div>
+    <div id="stonks-line" hidden></div>
+  </div>
+
+  <div id="rares-wrap" hidden style="width:100%;max-width:440px;display:grid;gap:8px">
+    <div id="rares-head"><span>Alerts</span><button id="clear-rares">Clear</button></div>
+    <div id="rares"></div>
+  </div>
+
+  <section class="controls" aria-label="Alert settings">
+    <div id="start-box">
+      <button class="primary" id="start">Turn on sound and notifications</button>
+      <p>Browsers only play sounds after you click something on the page.</p>
+    </div>
+    <div class="row"><label for="sound">Bite sound</label><select id="sound"></select></div>
+    <div class="row"><label for="vol">Bite volume</label><span class="vol"><input id="vol" type="range" min="0" max="100" step="5"><output id="volOut" for="vol"></output></span></div>
+    <div class="row"><div><label for="alertVol">Alert volume</label><div class="hint">Rare catches, Special Zealots, gambling, Stonks</div></div><span class="vol"><input id="alertVol" type="range" min="0" max="100" step="5"><output id="alertVolOut" for="alertVol"></output></span></div>
+    <div class="row"><div><label for="boost">Extra loud</label><div class="hint">For when your video is loud. It won't crackle or distort</div></div><input id="boost" type="checkbox"></div>
+    <div class="row"><div><label for="notif">Windows notification</label><div class="hint">Pops up in the corner of your main screen</div></div><input id="notif" type="checkbox"></div>
+    <div class="row"><label for="flashOn">Flash this page red</label><input id="flashOn" type="checkbox"></div>
+    <div class="row"><div><label for="rareOn">Rare catch alerts</label><div class="hint">Rare catches, Special Zealots, gambling wins, timers, skill level-ups. Pick which in /sz</div></div><input id="rareOn" type="checkbox"></div>
+    <div class="row"><label for="rareSound">Rare catch sound</label>
+      <select id="rareSound"></select></div>
+    <div class="row"><div><label for="stonksSound">Stonks Auction warning</label><div class="hint">Before a round ends. Pick how early in /sz → Stonks</div></div>
+      <select id="stonksSound"></select></div>
+    <div class="row"><button id="test">Test alert</button><button id="pip" hidden>Pop out (always on top)</button></div>
+  </section>
+</main>
+<footer>Skyzen shows this when "!!!" appears over your bobber, when you catch something rare and when a Stonks Auction round is about to end. You still reel in and bid yourself.</footer>
+
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const PREF = 'skyzen.alerts.v1';
+const stored = (() => { try { return JSON.parse(localStorage.getItem(PREF) || '{}') || {}; } catch (e) { return {}; } })();
+const prefs = Object.assign({ sound: 'chime', vol: 80, alertVol: 85, boost: false, notif: false, flash: true, rare: true, rareSound: 'fanfare', stonksSound: 'marimba', sv: 2 }, stored);
+if (Object.keys(stored).length && stored.sv !== 2) {
+  // the old sounds were harsh beeps: move everyone onto the new soft ones (keeps Alarm if you chose it)
+  prefs.sound = stored.sound === 'alarm' ? 'alarm' : 'chime';
+  prefs.rareSound = { alarm: 'alarm', none: 'none', bell: 'glass', beep: 'rising' }[stored.rareSound] || 'fanfare';
+  prefs.stonksSound = { alarm: 'alarm', none: 'none', fanfare: 'fanfare', beep: 'soft' }[stored.stonksSound] || 'marimba';
+  prefs.alertVol = typeof stored.vol === 'number' ? Math.max(60, stored.vol) : 85;
+  prefs.vol = typeof stored.vol === 'number' ? Math.max(60, stored.vol) : 80;
+  prefs.boost = false; prefs.sv = 2;
+}
+const savePrefs = () => { try { localStorage.setItem(PREF, JSON.stringify(prefs)); } catch (e) {} };
+savePrefs();
+
+// keep the status elements: they move into the pop-out window and back
+const stEl = $('#status'), dotEl = $('#dot'), bigEl = $('#big'), smallEl = $('#small'), rareLineEl = $('#rare-line'), stonksEl = $('#stonks-line');
+let lastEv = null, lastRare = null, stonksEnd = 0, stonksBid = 0;
+let audio = null, started = false, lastSeq = null, lastBite = 0, bites = 0, connected = false, fishing = false, pipWin = null;
+window.__sz = { events: [] };
+
+// ---------- sounds (made in the browser, no files needed) ----------
+// Soft rounded tones: sine bells, drops and mallets that fade out naturally, through a limiter so "Extra loud" can't distort.
+// Output chain: master -> squeeze (compressor) -> makeup gain -> final limiter (keeps it under 0 dB, so no crackling).
+// Normal: a light squeeze. "Extra loud": squeeze hard and add the level back, which lifts the whole sound, not just its start.
+const NORMAL = { pre: 1.6, squeeze: { threshold: -6, knee: 2, ratio: 20, attack: 0.001, release: 0.15 }, makeup: 1 };
+const LOUD = { pre: 1.6, squeeze: { threshold: -28, knee: 6, ratio: 8, attack: 0.002, release: 0.25 }, makeup: 9 };
+const FINAL = { threshold: -3, knee: 0, ratio: 20, attack: 0, release: 0.1 };
+// last stop: a soft ceiling. Below 0.85 (about -1.4 dB) nothing changes; above it, peaks are rounded off just under 0 dB.
+function ceilingCurve() {
+  const n = 2048, c = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = (i / (n - 1)) * 4 - 2, ax = Math.abs(x);   // covers input from -2 to +2
+    c[i] = Math.sign(x) * (ax < 0.85 ? ax : 0.85 + 0.13 * Math.tanh((ax - 0.85) / 0.13));
+  }
+  return c;
+}
+let master = null, squeeze = null, makeup = null;
+function ctx() {
+  if (!audio) {
+    try {
+      audio = new (window.AudioContext || window.webkitAudioContext)();
+      master = audio.createGain(); squeeze = audio.createDynamicsCompressor(); makeup = audio.createGain();
+      const limit = audio.createDynamicsCompressor(), into = audio.createGain(), ceiling = audio.createWaveShaper();
+      for (const k in FINAL) limit[k].value = FINAL[k];
+      into.gain.value = 0.5; ceiling.curve = ceilingCurve();   // the curve covers -2..+2, so halve the signal going in
+      master.connect(squeeze).connect(makeup).connect(limit).connect(into).connect(ceiling).connect(audio.destination);
+    } catch (e) { audio = null; }
+  }
+  if (audio && audio.state === 'suspended') audio.resume();
+  if (master) {
+    const m = prefs.boost ? LOUD : NORMAL;
+    master.gain.value = m.pre; makeup.gain.value = m.makeup;
+    for (const k in m.squeeze) squeeze[k].value = m.squeeze[k];
+  }
+  return audio;
+}
+// one voice: oscillator, quick fade in, smooth exponential fade out
+function voice(a, out, t, { freq, type = 'sine', gain = 0.3, attack = 0.005, decay = 0.6, sweepTo = 0, sweepTime = 0, lowpass = 0 }) {
+  const o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  if (sweepTo) o.frequency.exponentialRampToValueAtTime(sweepTo, t + sweepTime);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(gain, t + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + attack + decay);
+  let node = o;
+  if (lowpass) { const f = a.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lowpass; node.connect(f); node = f; }
+  node.connect(g).connect(out);
+  o.start(t); o.stop(t + attack + decay + 0.05);
+}
+const bell = (a, o, t, f, g = 1, d = 1) => { voice(a, o, t, { freq: f, gain: 0.32 * g, decay: 0.9 * d }); voice(a, o, t, { freq: f * 2, gain: 0.07 * g, decay: 0.4 * d }); voice(a, o, t, { freq: f * 3.01, gain: 0.025 * g, decay: 0.2 * d }); };
+const drop = (a, o, t, f, g = 1) => voice(a, o, t, { freq: f, sweepTo: f * 2.6, sweepTime: 0.07, gain: 0.58 * g, attack: 0.003, decay: 0.16 });
+const mallet = (a, o, t, f, g = 1) => { voice(a, o, t, { freq: f, gain: 0.34 * g, decay: 0.45 }); voice(a, o, t, { freq: f * 4, gain: 0.08 * g, decay: 0.05 }); };
+const pluck = (a, o, t, f, g = 1) => voice(a, o, t, { freq: f, type: 'triangle', gain: 0.38 * g, decay: 0.5, lowpass: 2400 });
+const SOUNDS = {
+  chime:   { name: 'Soft chime', play: (a, o, t) => { bell(a, o, t, 1318.5); bell(a, o, t + 0.15, 1975.5, 0.8, 1.2); } },
+  drop:    { name: 'Water drop', play: (a, o, t) => { drop(a, o, t, 520); drop(a, o, t + 0.16, 680, 0.85); } },
+  marimba: { name: 'Marimba', play: (a, o, t) => { mallet(a, o, t, 784); mallet(a, o, t + 0.12, 1046.5); } },
+  glass:   { name: 'Glass ding', play: (a, o, t) => bell(a, o, t, 2093, 1.5, 1.6) },
+  pluck:   { name: 'Pluck', play: (a, o, t) => { pluck(a, o, t, 880); pluck(a, o, t + 0.11, 1318.5, 0.85); } },
+  soft:    { name: 'Soft beep', play: (a, o, t) => { for (let i = 0; i < 2; i++) voice(a, o, t + i * 0.2, { freq: 988, gain: 0.5, attack: 0.012, decay: 0.14 }); } },
+  rising:  { name: 'Rising chime', play: (a, o, t) => [1046.5, 1318.5, 1568, 2093].forEach((f, i) => bell(a, o, t + i * 0.09, f, 0.75, 0.7)) },
+  fanfare: { name: 'Fanfare', play: (a, o, t) => { [784, 988, 1175].forEach((f, i) => mallet(a, o, t + i * 0.11, f, 0.8)); bell(a, o, t + 0.33, 1568, 1, 1.4); } },
+  classic: { name: 'Classic beep (sharp)', play: (a, o, t) => { for (let i = 0; i < 3; i++) voice(a, o, t + i * 0.18, { freq: 1760, type: 'square', gain: 0.42, attack: 0.004, decay: 0.11, lowpass: 3500 }); } },
+  alarm:   { name: 'Alarm (very loud)', play: (a, o, t) => { for (let i = 0; i < 6; i++) voice(a, o, t + i * 0.13, { freq: i % 2 ? 988 : 1319, type: 'triangle', gain: 0.75, attack: 0.004, decay: 0.11 }); } },
+  none:    { name: 'No sound', play: () => {} },
+};
+// slider 0-100 to gain over a 30 dB range, so 50% sounds about half as loud (not barely quieter)
+const volGain = v => v <= 0 ? 0 : Math.pow(10, (-30 * (1 - Math.min(100, v) / 100)) / 20);
+// which: 'bite' uses the bite volume, 'alert' the alert volume
+function playAlarm(kind, which) {
+  const snd = SOUNDS[kind || prefs.sound] ? (kind || prefs.sound) : 'chime';
+  const a = ctx(); if (!a || snd === 'none') return;
+  const out = a.createGain();
+  out.gain.value = volGain(which === 'alert' ? prefs.alertVol : prefs.vol);
+  out.connect(master);
+  SOUNDS[snd].play(a, out, a.currentTime + 0.02);
+  setTimeout(() => out.disconnect(), 3000);
+  window.__sz.events.push('sound:' + snd + ':' + (which || 'bite'));
+}
+
+// ---------- the alert ----------
+function notify() {
+  if (!prefs.notif || !('Notification' in window) || Notification.permission !== 'granted') return;
+  try {
+    const n = new Notification('!!! Reel it in', { body: 'A fish is biting.', tag: 'skyzen-bite', renotify: true, silent: true, requireInteraction: false });
+    setTimeout(() => n.close(), 4000);
+    window.__sz.events.push('notification');
+  } catch (e) {}
+}
+function flashPage() {
+  if (!prefs.flash) return;
+  for (const d of [document, pipWin && pipWin.document].filter(Boolean)) {
+    d.body.classList.remove('flash'); void d.body.offsetWidth; d.body.classList.add('flash');
+  }
+}
+// ---------- rare catches ----------
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+function addCard(ev) {
+  const card = document.createElement('div');
+  card.className = 'rare r-' + ev.rarity;
+  card.innerHTML = `<div class="t"><b>${esc(ev.title)}</b><span>${esc(ev.detail)} · <time data-at="${ev.at}">just now</time></span></div><button aria-label="Dismiss">✕</button>`;
+  card.querySelector('button').onclick = () => { card.remove(); if (!$('#rares').children.length) $('#rares-wrap').hidden = true; };
+  $('#rares').prepend(card);
+  while ($('#rares').children.length > 8) $('#rares').lastChild.remove();
+  $('#rares-wrap').hidden = false;
+}
+// Stonks Auction round about to end
+function onStonks(ev) {
+  window.__sz.events.push('stonks:' + ev.title);
+  addCard(ev);
+  if (prefs.stonksSound === 'none') { render(); return; }
+  playAlarm(prefs.stonksSound, 'alert');
+  if (prefs.notif && 'Notification' in window && Notification.permission === 'granted') {
+    try {
+      new Notification(ev.title, { body: ev.detail + '\nCheck Richard\'s menu in Minecraft.', tag: 'skyzen-stonks-' + ev.seq, silent: true, requireInteraction: true });
+      window.__sz.events.push('notification:stonks');
+    } catch (e) {}
+  }
+  if (prefs.flash) for (const d of [document, pipWin && pipWin.document].filter(Boolean)) {
+    d.body.classList.remove('sflash'); void d.body.offsetWidth; d.body.classList.add('sflash');
+  }
+  render();
+}
+function onRare(ev) {
+  if (ev.kind === 'stonks') return onStonks(ev);
+  window.__sz.events.push('rare:' + ev.title);
+  lastRare = ev;
+  addCard(ev);
+  if (!prefs.rare) { render(); return; }
+  playAlarm(prefs.rareSound, 'alert');
+  if (prefs.notif && 'Notification' in window && Notification.permission === 'granted') {
+    try {
+      const big = ev.rarity === 'MYTHIC' || ev.rarity === 'LEGENDARY';
+      const plain = ['zealot', 'gamble', 'timer', 'skill', 'notify', 'slayer', 'dungeon'].includes(ev.kind);   // Special Zealots, gambling wins, timers, level-ups, bazaar/auction/restart alerts
+      const n = new Notification(plain ? ev.title : `${ev.rarity}: ${ev.title}`, { body: ev.detail, tag: 'skyzen-rare-' + ev.seq, silent: true, requireInteraction: big });
+      if (!big) setTimeout(() => n.close(), 8000);
+      window.__sz.events.push('notification:rare');
+    } catch (e) {}
+  }
+  if (prefs.flash) for (const d of [document, pipWin && pipWin.document].filter(Boolean)) {
+    d.body.classList.remove('rflash', ...[...d.body.classList].filter(c => c.startsWith('r-')));
+    void d.body.offsetWidth; d.body.classList.add('rflash', 'r-' + ev.rarity);
+  }
+  render();
+}
+
+function onBite() {
+  lastBite = Date.now(); bites++;
+  window.__sz.events.push('bite');
+  playAlarm(); notify(); flashPage(); render();
+}
+
+// ---------- status ----------
+function ago(t) { const s = Math.round((Date.now() - t) / 1000); return s < 60 ? s + 's ago' : Math.round(s / 60) + ' min ago'; }
+function render() {
+  const biting = Date.now() - lastBite < 2500;
+  stEl.className = !connected ? 'nogame' : biting ? 'bite' : fishing ? 'idle' : '';
+  dotEl.textContent = !connected ? '?' : biting ? '!!!' : fishing ? '' : 'zz';
+  bigEl.textContent = !connected ? 'Minecraft not connected' : biting ? 'REEL IT IN!' : fishing ? 'Waiting for a bite' : 'Not fishing';
+  smallEl.textContent = !connected ? 'Start the game with Skyzen, then keep this open.'
+    : (bites ? `${bites} bite${bites === 1 ? '' : 's'} this session · last ${ago(lastBite)}` : fishing ? 'Your rod is out.' : 'Cast your rod and this turns green.');
+  document.title = biting ? '!!! REEL · Skyzen' : 'Skyzen · Fishing alert';
+  const showRare = lastRare && Date.now() - lastRare.at < 10 * 60e3;
+  rareLineEl.className = showRare ? 'r-' + lastRare.rarity : '';
+  rareLineEl.textContent = showRare ? `★ ${lastRare.title} · ${ago(lastRare.at)}` : '';
+  for (const t of document.querySelectorAll('time[data-at]')) t.textContent = ago(+t.dataset.at);
+  // Stonks countdown, only in the last 15 minutes of a round
+  const left = stonksEnd - Date.now();
+  stonksEl.hidden = !(connected && left > 0 && left <= 15 * 60e3);
+  if (!stonksEl.hidden) {
+    const s = Math.ceil(left / 1000);
+    stonksEl.className = s <= 120 ? 'soon' : '';
+    stonksEl.textContent = `Stonks Auction ends in ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} · ${stonksBid > 0 ? 'bid ' + coins(stonksBid) : 'not bid yet'}`;
+  }
+}
+function coins(n) { return n >= 1e9 ? +(n / 1e9).toFixed(2) + 'B' : n >= 1e6 ? +(n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? +(n / 1e3).toFixed(1) + 'k' : String(n); }
+
+// ---------- polling the mod (in a worker so a background tab still checks 5 times a second) ----------
+function startPolling() {
+  const url = location.origin + '/fishing';
+  const handle = d => {
+    if (!d || !d.ok) { connected = false; render(); return; }
+    connected = true; fishing = !!d.fishing; stonksEnd = +d.stonksEnd || 0; stonksBid = +d.stonksBid || 0;
+    if (lastSeq === null) lastSeq = d.seq;            // don't alarm for bites from before the page opened
+    else if (d.seq > lastSeq) { lastSeq = d.seq; onBite(); }
+    if (typeof d.evSeq === 'number') {
+      if (lastEv === null) lastEv = d.evSeq;
+      else if (d.evSeq > lastEv) { for (const ev of (d.events || []).filter(e => e.seq > lastEv).sort((a, b) => a.seq - b.seq)) onRare(ev); lastEv = d.evSeq; }
+    }
+    render();
+  };
+  try {
+    const src = `let busy=false;setInterval(async()=>{if(busy)return;busy=true;try{const r=await fetch(${JSON.stringify(url)},{cache:'no-store'});postMessage(await r.json())}catch(e){postMessage(null)}busy=false},200)`;
+    const w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+    w.onmessage = e => handle(e.data);
+  } catch (e) {
+    setInterval(() => fetch(url, { cache: 'no-store' }).then(r => r.json()).then(handle).catch(() => handle(null)), 200);
+  }
+  setInterval(render, 1000);
+}
+
+// ---------- controls ----------
+for (const id of ['sound', 'rareSound', 'stonksSound'])
+  $('#' + id).innerHTML = Object.entries(SOUNDS).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('');
+const showVol = () => { $('#volOut').textContent = prefs.vol + '%'; $('#alertVolOut').textContent = prefs.alertVol + '%'; };
+$('#sound').value = prefs.sound; $('#vol').value = prefs.vol; $('#alertVol').value = prefs.alertVol; $('#boost').checked = prefs.boost;
+$('#notif').checked = prefs.notif; $('#flashOn').checked = prefs.flash; showVol();
+$('#sound').onchange = e => { prefs.sound = e.target.value; savePrefs(); playAlarm(prefs.sound, 'bite'); };
+$('#vol').oninput = e => { prefs.vol = +e.target.value; showVol(); savePrefs(); };
+$('#vol').onchange = () => playAlarm(prefs.sound, 'bite');
+$('#alertVol').oninput = e => { prefs.alertVol = +e.target.value; showVol(); savePrefs(); };
+$('#alertVol').onchange = () => playAlarm(prefs.rareSound, 'alert');
+$('#boost').onchange = e => { prefs.boost = e.target.checked; savePrefs(); playAlarm(prefs.sound, 'bite'); };
+$('#flashOn').onchange = e => { prefs.flash = e.target.checked; savePrefs(); };
+$('#rareOn').checked = prefs.rare; $('#rareSound').value = prefs.rareSound; $('#stonksSound').value = prefs.stonksSound;
+$('#stonksSound').onchange = e => { prefs.stonksSound = e.target.value; savePrefs(); playAlarm(prefs.stonksSound, 'alert'); };
+$('#rareOn').onchange = e => { prefs.rare = e.target.checked; savePrefs(); };
+$('#rareSound').onchange = e => { prefs.rareSound = e.target.value; savePrefs(); playAlarm(prefs.rareSound, 'alert'); };
+$('#clear-rares').onclick = () => { $('#rares').innerHTML = ''; $('#rares-wrap').hidden = true; lastRare = null; render(); };
+$('#notif').onchange = async e => {
+  prefs.notif = e.target.checked;
+  if (prefs.notif && 'Notification' in window && Notification.permission !== 'granted') {
+    const p = await Notification.requestPermission();
+    if (p !== 'granted') { prefs.notif = false; e.target.checked = false; alertText('Notifications are blocked for this page. Allow them in the address bar, then tick again.'); }
+  }
+  savePrefs();
+};
+function alertText(t) { smallEl.textContent = t; }
+$('#start').onclick = async () => {
+  ctx(); started = true;
+  if ('Notification' in window) {
+    let p = Notification.permission;
+    if (p === 'default') p = await Notification.requestPermission();
+    prefs.notif = p === 'granted'; $('#notif').checked = prefs.notif; savePrefs();
+  }
+  $('#start-box').hidden = true;
+  playAlarm();
+};
+$('#test').onclick = () => { ctx(); playAlarm(); notify(); flashPage(); };
+
+// Always-on-top pop-out (Chrome and Edge): moves the status into a small floating window
+if ('documentPictureInPicture' in window) {
+  $('#pip').hidden = false;
+  $('#pip').onclick = async () => {
+    if (pipWin) { pipWin.close(); return; }
+    ctx();
+    pipWin = await documentPictureInPicture.requestWindow({ width: 240, height: 190 });
+    const style = pipWin.document.createElement('style'); style.textContent = $('#sz-style').textContent;
+    pipWin.document.head.append(style);
+    pipWin.document.body.classList.add('pip');
+    const m = pipWin.document.createElement('main'); m.append(stEl); pipWin.document.body.append(m);
+    $('#pip').textContent = 'Close pop-out';
+    pipWin.addEventListener('pagehide', () => { document.querySelector('main').prepend(stEl); pipWin = null; $('#pip').textContent = 'Pop out (always on top)'; });
+  };
+}
+
+render();
+startPolling();
+})();
+</script>
+</body>
+</html>

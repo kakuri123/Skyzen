@@ -1,0 +1,41 @@
+# Builds the mod on every push and pull request. A push to the main branch also publishes the finished jar as the
+# repo's latest release, so it can be downloaded straight from the Releases page with no building on your PC:
+#   https://github.com/<you>/<repo>/releases/latest
+
+name: build
+on: [pull_request, push]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@v6
+      - name: validate gradle wrapper
+        uses: gradle/actions/wrapper-validation@v6
+      - name: setup jdk
+        uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'microsoft'
+      - name: make gradle wrapper executable
+        run: chmod +x ./gradlew
+      - name: build
+        run: ./gradlew build
+      - name: capture build artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: Artifacts
+          path: build/libs/
+      - name: publish the jar as the latest release
+        if: github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Skyzen (build ${{ github.run_number }})
+          body: Built from ${{ github.sha }}. Download the .jar below and put it in your mods folder.
+          make_latest: true
+          files: build/libs/*.jar
