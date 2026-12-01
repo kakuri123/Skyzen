@@ -30,6 +30,9 @@ import java.util.regex.Pattern;
  */
 public final class LootWheel {
 	public static final String[] POSITIONS = {"Middle", "Top", "Left side", "Right side"};
+	/** How long a spin takes: the least time it spins freely, the slow-down (shortest, longest) and how long the result stays up. */
+	public static final String[] SPEEDS = {"Quick", "Normal", "Long"};
+	private static final long[] MIN_SPIN = {500, 1000, 2500}, SLOW_MIN = {1100, 2000, 3600}, SLOW_MAX = {1900, 3800, 6000}, SHOW = {4500, 6000, 8000};
 	static final String[] TYPES = {"Superior", "Strong", "Wise", "Unstable", "Young", "Old", "Protector"};
 
 	// segment kinds
@@ -55,7 +58,8 @@ public final class LootWheel {
 	private static final Pattern YOURS = Pattern.compile("^\\s*Your Damage: ([\\d,.]+)(?: \\(NEW RECORD!\\))? \\(Position #(\\d+)\\)\\s*$");
 	private static final Pattern ARMOR = Pattern.compile("^(Superior|Strong|Wise|Unstable|Young|Old|Protector|Holy) Dragon (Helmet|Chestplate|Leggings|Boots)$");
 	private static final Pattern ARMOR_ID = Pattern.compile("^(SUPERIOR|STRONG|WISE|UNSTABLE|YOUNG|OLD|PROTECTOR|HOLY)_DRAGON_(HELMET|CHESTPLATE|LEGGINGS|BOOTS)$");
-	private static final Pattern PET_NAME = Pattern.compile("^(?:\\[Lvl \\d+] )?Ender Dragon$");
+	/** A dropped pet is level 1 ("[Lvl 1] Ender Dragon"): someone's levelled pet walking past isn't loot. */
+	private static final Pattern PET_NAME = Pattern.compile("^(?:\\[Lvl 1] )?Ender Dragon$");
 	private static final Random RNG = new Random();
 
 	// the fight that just ended
@@ -63,6 +67,12 @@ public final class LootWheel {
 	private static long downAt;
 	private static double firstDamage;
 	private static final Set<UUID> old = new HashSet<>();
+	/** When fragments from this kill were first seen (on the ground or picked up): the rest of the loot comes with them. */
+	static long fragsSeenAt;
+	/** Until when new loot on the ground is hidden, and the entities hidden right now (items and their name tags). */
+	static long hideUntil;
+	static final Set<Integer> hiddenIds = new HashSet<>();
+	private static int hideTicks;
 
 	// the wheel
 	static int phase;            // 0 hidden, 1 spinning, 2 slowing down, 3 stopped
@@ -102,7 +112,10 @@ public final class LootWheel {
 			downType = cap(m.group(1));
 			downAt = now;
 			firstDamage = 0;
+			fragsSeenAt = 0;
 			snapshotStands();
+			hiddenIds.clear();
+			hideUntil = now + 120_000;
 			return;
 		}
 		if (downType.isEmpty() || now - downAt > 10_000) return;
@@ -178,8 +191,9 @@ public final class LootWheel {
 		late = false;
 		sparks.clear();
 		hideAt = Long.MAX_VALUE / 4;
-		minStopAt = now + (test ? 1300 + RNG.nextInt(900) : 1500);
-		giveUpAt = now + (lowWeight ? 6_000 : 15_000);
+		int sp = speed();
+		minStopAt = now + (test ? MIN_SPIN[sp] + RNG.nextInt(700) : MIN_SPIN[sp]);
+		giveUpAt = now + (lowWeight ? 8_000 : 12_000);
 	}
 
 	/** Every client tick. */
@@ -188,7 +202,11 @@ public final class LootWheel {
 		boolean waiting = phase == 1 && !test;   // keep looking until it starts slowing down: a better drop can still turn up
 		boolean watchingLate = phase != 1 && now < lateUntil;   // landed on Fragments: keep an eye out for a while
 		if ((waiting || watchingLate) && ++scanTicks % 5 == 0) scan(mc);
+		if (now < hideUntil && Config.get().hideDragonLoot && ++hideTicks % 4 == 0) hideScan(mc);
+		else if (now >= hideUntil && !hiddenIds.isEmpty()) hiddenIds.clear();
 		if (phase != 1) return;
+		// fragments drop together with the rest of your loot: a couple of seconds after them with nothing else, it's fragments
+		if (pending == null && !test && fragsSeenAt > 0 && now - fragsSeenAt >= 2500) pending = frags();
 		if (pending == null && now >= giveUpAt) pending = frags();
 		if (pending != null && now >= minStopAt) beginStop(pending, now);
 	}
@@ -205,22 +223,102 @@ public final class LootWheel {
 		List<ArmorStand> tags = new ArrayList<>();
 		for (ArmorStand s : mc.level.getEntitiesOfClass(ArmorStand.class, box))
 			if (!old.contains(s.getUUID()) && s.getCustomName() != null && s.tickCount <= newTicks) tags.add(s);
+		List<ItemEntity> items = new ArrayList<>();
+		for (ItemEntity e : mc.level.getEntitiesOfClass(ItemEntity.class, box))
+			if (!old.contains(e.getUUID()) && e.tickCount <= newTicks) items.add(e);
 		Result best = null;
 		ItemStack bestStack = null;
-		for (ItemEntity e : mc.level.getEntitiesOfClass(ItemEntity.class, box)) {
-			if (old.contains(e.getUUID()) || e.tickCount > newTicks) continue;
+		for (ItemEntity e : items) {
 			ItemStack st = e.getItem();
 			String id = Prices.key(st);
 			ArmorStand tag = tagOver(tags, e);
-			Result r = id.isEmpty() ? null : fromId(id);
-			if (r == null && tag != null) r = fromName(tag.getCustomName());
-			if (r == null && !id.isEmpty() && !filler(id) && tag != null) r = unknown(id, st);
+			if (isFrag(id, st, tag)) {
+				sawFrags();
+				continue;
+			}
+			Result r = read(id, st, tag);
 			if (r != null && (best == null || r.priority() > best.priority())) {
 				best = r;
 				bestStack = id.isEmpty() ? null : st.copy();
 			}
 		}
+		// a loot name tag that drifted off its item (they bounce about): still counts if it's by the rest of the loot
+		if (best == null) {
+			for (ArmorStand s : tags) {
+				Result r = fromName(s.getCustomName());
+				if (r == null) {
+					if (fragName(s.getCustomName()) && nearLoot(s, items)) sawFrags();
+					continue;
+				}
+				if (nearLoot(s, items) && (best == null || r.priority() > best.priority())) best = r;
+			}
+		}
 		if (best != null) found(best, bestStack);
+	}
+
+	/** What a dropped item is: its SkyBlock ID, else its own name, else the tag floating over it. */
+	static Result read(String id, ItemStack st, ArmorStand tag) {
+		Result r = id.isEmpty() ? null : fromId(id);
+		if (r == null) r = fromName(st.getHoverName());
+		if (r == null && tag != null) r = fromName(tag.getCustomName());
+		if (r == null && !id.isEmpty() && !filler(id) && tag != null) r = unknown(id, st);
+		return r;
+	}
+
+	private static boolean isFrag(String id, ItemStack st, ArmorStand tag) {
+		return id.endsWith("_FRAGMENT") || fragName(st.getHoverName()) || (id.isEmpty() && tag != null && fragName(tag.getCustomName()));
+	}
+
+	static boolean fragName(Component c) {
+		return c != null && Stonks.clean(c.getString()).contains("Dragon Fragment");
+	}
+
+	private static void sawFrags() {
+		if (fragsSeenAt == 0) fragsSeenAt = System.currentTimeMillis();
+	}
+
+	private static boolean nearLoot(ArmorStand s, List<ItemEntity> items) {
+		for (ItemEntity e : items) if (Math.abs(s.getX() - e.getX()) < 6 && Math.abs(s.getZ() - e.getZ()) < 6 && Math.abs(s.getY() - e.getY()) < 6) return true;
+		return false;
+	}
+
+	/**
+	 * Hides loot on the ground until you pick it up, so the wheel gets to tell you: every item that turned up since
+	 * the dragon died, and the name tags floating over them.
+	 */
+	private static void hideScan(Minecraft mc) {
+		if (mc.player == null || mc.level == null || downAt == 0) return;
+		var box = mc.player.getBoundingBox().inflate(200);
+		long newTicks = (System.currentTimeMillis() - downAt) / 50 + 60;
+		List<ItemEntity> items = new ArrayList<>();
+		for (ItemEntity e : mc.level.getEntitiesOfClass(ItemEntity.class, box)) {
+			if (old.contains(e.getUUID()) || e.tickCount > newTicks) continue;
+			items.add(e);
+			hiddenIds.add(e.getId());
+		}
+		if (items.isEmpty()) return;
+		for (ArmorStand s : mc.level.getEntitiesOfClass(ArmorStand.class, box)) {
+			if (old.contains(s.getUUID()) || s.getCustomName() == null || s.tickCount > newTicks || Routes.isMarker(s.getId())) continue;
+			boolean lootName = fromName(s.getCustomName()) != null || fragName(s.getCustomName());
+			for (ItemEntity e : items) {
+				double dx = Math.abs(s.getX() - e.getX()), dz = Math.abs(s.getZ() - e.getZ()), dy = s.getY() - e.getY();
+				boolean over = dx < 2.5 && dz < 2.5 && dy > -1 && dy < 4;
+				boolean drifted = lootName && dx < 6 && dz < 6 && Math.abs(dy) < 6;
+				if (over || drifted) {
+					hiddenIds.add(s.getId());
+					break;
+				}
+			}
+		}
+	}
+
+	/** True for loot (or its name tag) that's hidden until you pick it up. */
+	public static boolean hidden(net.minecraft.world.entity.Entity e) {
+		return !hiddenIds.isEmpty() && System.currentTimeMillis() < hideUntil && Config.get().hideDragonLoot && !SkyzenClient.off() && hiddenIds.contains(e.getId());
+	}
+
+	static int speed() {
+		return Math.floorMod(Config.get().wheelSpeed, SPEEDS.length);
 	}
 
 	/** Fragments and pearls are what everyone gets; they're not "the drop". */
@@ -231,7 +329,7 @@ public final class LootWheel {
 	/** The loot name tag just above this item (Hypixel floats one over each of your drops), or null. */
 	private static ArmorStand tagOver(List<ArmorStand> tags, ItemEntity e) {
 		for (ArmorStand s : tags)
-			if (Math.abs(s.getX() - e.getX()) < 1.5 && Math.abs(s.getZ() - e.getZ()) < 1.5 && s.getY() - e.getY() > -1 && s.getY() - e.getY() < 3) return s;
+			if (Math.abs(s.getX() - e.getX()) < 2 && Math.abs(s.getZ() - e.getZ()) < 2 && s.getY() - e.getY() > -1 && s.getY() - e.getY() < 3.5) return s;
 		return null;
 	}
 
@@ -242,7 +340,10 @@ public final class LootWheel {
 		return new Result(RARE, name.isEmpty() ? id : name, id, 0, v >= 20_000_000 ? 2 : v >= 1_000_000 ? 1 : 0, 40);
 	}
 
-	/** Your drop was spotted: stop on it, or if the wheel already landed on Fragments, spin again for it. */
+	/**
+	 * Your drop was spotted: stop on it. If the wheel already settled on Fragments and the real drop shows up after
+	 * all (you picked it up), the wheel just glides round to the right slice; it doesn't spin again.
+	 */
 	private static void found(Result r, ItemStack stack) {
 		long now = System.currentTimeMillis();
 		if (phase == 1) {
@@ -251,20 +352,33 @@ public final class LootWheel {
 				pending = r;
 				realStack = stack;
 			}
-		} else if (phase != 1 && now < lateUntil && r.kind() != FRAGS) {
-			lateUntil = 0;
-			late = true;
-			phase = 1;
-			startAt = lastFrame = now - 400;   // skip the pop-in, it's already on screen (or was)
-			omega = 520;
-			pending = r;
-			result = null;
-			realStack = stack;
-			lastSeg = -1;
-			sparks.clear();
-			hideAt = Long.MAX_VALUE / 4;
-			minStopAt = now + 700;
+		} else if (now < lateUntil && r.kind() != FRAGS) correct(r, stack, now);
+	}
+
+	/** Glides the wheel from Fragments onto the real drop, without another spin. */
+	static void correct(Result r, ItemStack stack, long now) {
+		lateUntil = 0;
+		late = true;
+		result = r;
+		realStack = stack;
+		resultIconFor = null;
+		int want = r.kind();
+		double best = Double.MAX_VALUE;
+		for (int i = 0; i < WHEEL.length; i++) {
+			if (WHEEL[i] != want && !(want == RARE && rareSlot(WHEEL[i]))) continue;
+			double delta = mod(-(i * SEG + SEG / 2) - angle, 360);
+			if (delta < best) {
+				best = delta;
+				target = i;
+			}
 		}
+		stopFrom = angle;
+		stopDelta = best;
+		stopDur = 900;
+		stopStart = now;
+		phase = 2;
+		hideAt = Long.MAX_VALUE / 4;
+		sparks.clear();
 	}
 
 	/** An item you picked up (or that went into your sacks): a backup in case nothing was seen on the ground. */
@@ -273,6 +387,10 @@ public final class LootWheel {
 		boolean waiting = phase == 1;
 		boolean watchingLate = phase != 1 && System.currentTimeMillis() < lateUntil;
 		if (!waiting && !watchingLate) return;
+		if (id.endsWith("_FRAGMENT")) {
+			if (waiting) sawFrags();
+			return;
+		}
 		Result r = fromId(id);
 		if (r == null) return;
 		ItemStack stack = null;
@@ -293,7 +411,7 @@ public final class LootWheel {
 	// ---------- what the drop is ----------
 
 	static Result fromName(Component name) {
-		String s = Stonks.clean(name.getString()).strip().replaceAll(" x\\d+$", "");
+		String s = Stonks.clean(name.getString()).strip().replaceAll(" x\\d+$", "").replaceAll("^\\d+x ", "");
 		Matcher m = ARMOR.matcher(s);
 		if (m.matches()) return armor(m.group(1), m.group(2));
 		if (s.equals("Aspect of the Dragons")) return aotd();
@@ -382,7 +500,8 @@ public final class LootWheel {
 		double best = Double.MAX_VALUE;
 		double offset = (RNG.nextDouble() - 0.5) * 0.7 * SEG;
 		double speed = Math.max(120, omega);
-		double minDelta = speed * 2.6 / 4;    // ease-out quart starts at 4 x (distance / time)
+		int sp = speed();
+		double minDelta = speed * (SLOW_MIN[sp] / 1000.0) / 4;    // ease-out quart starts at 4 x (distance / time)
 		for (int i = 0; i < WHEEL.length; i++) {
 			if (WHEEL[i] != want && !(want == RARE && rareSlot(WHEEL[i]))) continue;
 			double under = i * SEG + SEG / 2 + offset;           // wheel angle that should end up under the pointer
@@ -395,7 +514,7 @@ public final class LootWheel {
 		}
 		stopFrom = angle;
 		stopDelta = best;
-		stopDur = (long) Math.max(2600, Math.min(5500, 4 * best / speed * 1000));
+		stopDur = (long) Math.max(SLOW_MIN[sp], Math.min(SLOW_MAX[sp], 4 * best / speed * 1000));
 		stopStart = now;
 		phase = 2;
 	}
@@ -403,8 +522,9 @@ public final class LootWheel {
 	private static void landed(long now) {
 		phase = 3;
 		stoppedAt = now;
-		hideAt = now + 7500;
-		if (!test && result != null && result.kind() == FRAGS) lateUntil = now + 60_000;
+		if (!test && result != null) log(result);
+		hideAt = now + SHOW[speed()];
+		if (!test && result != null && result.kind() == FRAGS) lateUntil = now + 45_000;
 		int tier = result == null ? 0 : result.tier();
 		int c = accent(WHEEL[Math.max(0, target)]);
 		int[] palette = {0xFFFFD34D, 0xFFFFFFFF, c, lighten(c, 0.4f), 0xFFFF8A1E};
@@ -417,6 +537,52 @@ public final class LootWheel {
 		if (tier == 2) Fishing.playAlert(Fishing.soundIndex("Fanfare"));
 		else if (tier == 1) Fishing.playAlert(Fishing.soundIndex("Level up"));
 		else Fishing.playAlert(Fishing.soundIndex("Soft chime"));
+	}
+
+	/** Notes the fight in /sz dragons (a correction replaces the Fragments it first landed on). */
+	static void log(Result r) {
+		Config c = Config.get();
+		Config.DragonFight last = c.dragonLog.isEmpty() ? null : c.dragonLog.get(c.dragonLog.size() - 1);
+		if (last != null && last.at == killAt) {
+			c.dragonDrops.merge(last.drop, -1, Integer::sum);
+			c.dragonDrops.remove(last.drop, 0);
+		} else {
+			last = new Config.DragonFight();
+			last.at = killAt;
+			c.dragonLog.add(last);
+			while (c.dragonLog.size() > 50) c.dragonLog.remove(0);
+		}
+		last.type = type;
+		last.drop = r.name();
+		last.place = place;
+		last.eyes = eyes;
+		last.weight = weight;
+		last.value = r.id().isEmpty() ? 0 : Prices.price(r.id());
+		c.dragonDrops.merge(r.name(), 1, Integer::sum);
+		Config.save();
+	}
+
+	/** /sz dragons */
+	static void showLog(net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource src) {
+		Config c = Config.get();
+		if (c.dragonLog.isEmpty()) {
+			src.sendFeedback(Component.literal("[SZ] No dragon fights logged yet. The loot wheel logs each one you're in.").withStyle(net.minecraft.ChatFormatting.GOLD));
+			return;
+		}
+		int total = 0;
+		for (int n : c.dragonDrops.values()) total += n;
+		src.sendFeedback(Component.literal("[SZ] Dragon fights: " + total + " logged").withStyle(net.minecraft.ChatFormatting.GOLD));
+		StringBuilder drops = new StringBuilder();
+		c.dragonDrops.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).limit(8)
+				.forEach(e -> drops.append(drops.length() == 0 ? "" : " · ").append(e.getKey().replace(" Dragon Fragments", " frags")).append(" ×").append(e.getValue()));
+		src.sendFeedback(Component.literal("  " + drops).withStyle(net.minecraft.ChatFormatting.YELLOW));
+		long now = System.currentTimeMillis();
+		for (int i = c.dragonLog.size() - 1; i >= Math.max(0, c.dragonLog.size() - 8); i--) {
+			Config.DragonFight f = c.dragonLog.get(i);
+			String line = "  " + Skills.duration(now - f.at) + " ago · " + f.type + (f.place > 0 ? " · #" + f.place : "") + (f.eyes > 0 ? " · " + f.eyes + " eye" + (f.eyes == 1 ? "" : "s") : "")
+					+ (f.weight >= 0 ? " · weight " + Math.round(f.weight) : "") + " → " + f.drop + (f.value > 0 ? " (" + Flips.coins(f.value) + ")" : "");
+			src.sendFeedback(Component.literal(line).withStyle(net.minecraft.ChatFormatting.GRAY));
+		}
 	}
 
 	private static void confetti(double x, double y, double deg, int[] palette) {
@@ -772,7 +938,7 @@ public final class LootWheel {
 	private static void banner(GuiGraphicsExtractor g, Font font, long since, float alpha) {
 		var pose = g.pose();
 		int tier = result.tier();
-		String caption = late ? "FOUND IT!" : tier == 2 ? "JACKPOT!" : tier == 1 ? "NICE DROP" : "YOUR DROP";
+		String caption = late ? "ACTUALLY..." : tier == 2 ? "JACKPOT!" : tier == 1 ? "NICE DROP" : "YOUR DROP";
 		int capCol = tier == 2 ? 0xFFFFD34D : tier == 1 ? 0xFF8EE06E : 0xFFAEB4C2;
 		String name = result.name(), value = valueLine(result);
 		int textW = Math.max(Math.round(font.width(name) * 1.3f), Math.max(Math.round(font.width(value) * 0.85f), Math.round(font.width(caption) * 0.7f)));

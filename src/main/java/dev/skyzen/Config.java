@@ -88,6 +88,14 @@ public final class Config {
 	}
 
 	/** One gambling activity: how many, coins spent, coins made, and what dropped. */
+	/** One dragon fight, as the loot wheel saw it. */
+	public static final class DragonFight {
+		public long at;
+		public String type = "", drop = "";
+		public int place, eyes;
+		public double weight, value;
+	}
+
 	public static final class Activity {
 		public long done;
 		public double spent;
@@ -261,6 +269,15 @@ public final class Config {
 	public boolean gambleChat = true;
 	/** Spin a roulette wheel after a dragon you helped kill, landing on your drop. */
 	public boolean wheelEnabled = true;
+	/** The last 50 dragon fights the wheel spun for, newest last; and how many of each drop all-time. */
+	public List<DragonFight> dragonLog = new ArrayList<>();
+	public Map<String, Integer> dragonDrops = new LinkedHashMap<>();
+	/** Player name (lower case) → your note on them. */
+	public Map<String, String> playerNotes = new LinkedHashMap<>();
+	/** Index into LootWheel.SPEEDS: how long a spin takes. */
+	public int wheelSpeed = 1;
+	/** Hide dragon loot on the ground (and its name tags) until you pick it up. */
+	public boolean hideDragonLoot = true;
 	/** Ticking sound as the wheel spins. */
 	public boolean wheelTicks = true;
 	/** 0 middle, 1 top, 2 left, 3 right. */
@@ -577,6 +594,11 @@ public final class Config {
 			c.timerQuick = Math.floorMod(c.timerQuick, Timers.QUICK_MINUTES.length);
 			c.sinkerParty = Math.floorMod(c.sinkerParty, Sinkers.PARTY_CHOICES.length);
 			c.wheelPosition = Math.floorMod(c.wheelPosition, LootWheel.POSITIONS.length);
+			c.wheelSpeed = Math.floorMod(c.wheelSpeed, LootWheel.SPEEDS.length);
+			if (c.dragonLog == null) c.dragonLog = new ArrayList<>();
+			c.dragonLog.removeIf(f -> f == null || f.drop == null || f.type == null);
+			if (c.dragonDrops == null) c.dragonDrops = new LinkedHashMap<>();
+			if (c.playerNotes == null) c.playerNotes = new LinkedHashMap<>();
 			c.svenColour = Math.floorMod(c.svenColour, Slayer.COLOURS.length);
 			c.wheelSize = Math.max(50, Math.min(160, c.wheelSize == 0 ? 100 : c.wheelSize));
 			c.sinkerTotal = Math.max(0, c.sinkerTotal);

@@ -12,7 +12,8 @@
 		"LocalPlayerDropMixin",
 		"MarkerLivingMixin",
 		"MarkerShulkerMixin",
-		"ServerTickMixin"
+		"ServerTickMixin",
+		"LootHideMixin"
 	],
 	"injectors": {
 		"defaultRequire": 0

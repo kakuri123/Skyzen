@@ -2,7 +2,9 @@
 
 A client-side Fabric mod for Hypixel SkyBlock on Minecraft **26.2**.
 
-**New in 1.5.0:** F7/M7 boss help: your class's terminals outlined in every Goldor section, a PY crush timer, Storm and Goldor timers, terminal times with bests and a P3 report card. [More below](#new-in-150).
+**New in 1.6.0:** the dragon loot wheel reads your drop properly (no more Fragments then a second spin), lets you pick how long it spins, and hides the loot on the ground until you pick it up. Plus `/sz dragons`, player notes and a bedtime reminder. [More below](#new-in-160).
+
+**1.5.0:** F7/M7 boss help: your class's terminals outlined in every Goldor section, a PY crush timer, Storm and Goldor timers, terminal times with bests and a P3 report card. [More below](#new-in-150).
 
 **1.4.0:** a slot machine for Divan runs, drop cards, death recaps, trophies, Session Wrapped and a switch that turns everything off. Stonks only counts stocks Richard pays you now. [More below](#new-in-140).
 
@@ -75,6 +77,28 @@ Copy the Skyzen jar and Fabric API into your mods folder, and delete the old Sky
 
 If you used Flip Finder Link before, delete `flipfinder-link-*.jar`. Skyzen replaces it and takes over your settings and Stonks history.
 
+## New in 1.6.0
+
+### Dragon loot wheel fixes
+
+- **Reads your drop properly.** It now checks each item's ID, then its own name, then the tag floating over it (even if the tag has drifted a few blocks off the item). Fragments drop together with the rest of your loot, so when fragments turn up and nothing else does within a couple of seconds, it lands on Fragments straight away instead of spinning for 15 seconds first.
+- **No second spin.** If it does land on Fragments and you then pick up your real drop, the wheel glides round to the right slice ("ACTUALLY...") instead of spinning all over again.
+- **Spin length** (`/sz` → Gambling): Quick, Normal or Long.
+- **Hide loot on the ground** (on by default): everything that drops after the dragon dies, and the name tags over it, stays invisible until you pick it up, so the wheel gets to tell you. It shows again after 2 minutes if you leave it there.
+- A dropped pet has to be level 1, so someone's levelled Ender Dragon pet walking past can't fool it.
+
+### `/sz dragons`
+
+Your last dragon fights: dragon type, your place, eyes, weight and what you got (with its price), plus a count of every drop all-time.
+
+### Player notes (`/sz note <player> <text>`)
+
+Leave yourself a note on anyone ("carried hard", "left at Maxor"). When they join your party or Party Finder group, or you join theirs, Skyzen shows your note with a little bell. `/sz note <player>` shows it, `/sz note <player> clear` removes it, `/sz notes` lists them all.
+
+### Bedtime reminder (`/sz bedtime 1h` or `/sz bedtime 01:30`)
+
+When it's time, a little night sky slides in with how long you've played, then your Session Wrapped plays. Still on 15 minutes later? One more nudge. `/sz bedtime off` cancels it.
+
 ## New in 1.5.0
 
 ### F7 / M7 boss help (`/sz p3`, `/sz` → Dungeons)
@@ -123,7 +147,7 @@ Your session as story slides: time played, coins made, best drop, bosses, Zealot
 | HUD | Show or hide each box, background strength, accent colour, **Move boxes** |
 | Fishing | Bite sound on/off, which sound, **loudness** (5% to 300%), pitch, **Test sound**, mute Hypixel's sound, REEL! flash |
 | Zealots | Zealot box, only in the End, profit tracker, Special Zealot alert, average per eye (all time or last 50), all-time totals, where kills are read from, pity meter, reset |
-| Gambling | Gambling box, only while gambling, dragons / dice / Divan runs on or off, result in chat, dragon loot wheel (on/off, ticking, position, size, test spin), Divan slot machine (on/off, test spin), value items at sell offer or instant sell, totals, reset |
+| Gambling | Gambling box, only while gambling, dragons / dice / Divan runs on or off, result in chat, dragon loot wheel (on/off, spin length, hide loot on the ground, ticking, position, size, test spin), Divan slot machine (on/off, test spin), value items at sell offer or instant sell, totals, reset |
 | Skills | Skill box, show the skill you're training or every skill, only while training, pause XP/h after (30 s to 5 min), level-up alert, reset. Profit: profit tracker, profit in skill box, overall profit box, only while earning, coins from kills, value items at sell offer or instant sell, reset |
 | Timers | Timer box, sound, alert page, quick timer (5 min to 2 hours) with a Start button, your next 5 timers with Remove, clear all |
 | Slayer | Slayer box, kill time in chat or party, boss spawn and mini-boss alerts and their sound, slayer profit line, pace ghost and DPS, RNG meter (odds in the box, a line after each boss, drop luck in chat, extra Magic Find), session and PB, possessed wolf glow, glow colour, only my boss, possessed wolf title, glow test, record a fight |
@@ -521,6 +545,9 @@ Shows how many coins you're making for each skill, and overall.
 | `/sz card` | Deals a test drop card |
 | `/sz deaths` | This session's deaths and your nemesis. `test` shows a sample recap |
 | `/sz trophies` | Every trophy, unlocked or not |
+| `/sz dragons` | Your last dragon fights and every drop's count |
+| `/sz note <player> [text \| clear]` | A note on a player, shown when they join your party or group. `/sz notes` lists them |
+| `/sz bedtime <30m \| 1h \| 01:30 \| off>` | Bedtime reminder, then Session Wrapped |
 | `/sz p3` | Your class and your terminal jobs in each Goldor section, plus your terminal bests. `test` shows a sample report card and PY timer |
 | `/sz wrapped` | Session Wrapped slides. Again to close |
 | `/sz wheel` | Test spin of the dragon loot wheel. Add a dragon (`/sz wheel superior`) to pick which |

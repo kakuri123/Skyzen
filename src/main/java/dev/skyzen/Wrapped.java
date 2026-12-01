@@ -27,6 +27,10 @@ public final class Wrapped {
 	private Wrapped() {
 	}
 
+	static boolean showing() {
+		return on;
+	}
+
 	/** /sz wrapped: starts the slides, or stops them if they're showing. */
 	static String toggle() {
 		if (on) {

@@ -58,6 +58,7 @@ public final class Trackers {
 		Trophies.tick();
 		Ticks.clientTick();
 		Goldor.tick(mc);
+		Bedtime.tick(mc);
 	}
 
 	/** Runs r now if prices have loaded, otherwise as soon as they do. */
@@ -109,6 +110,7 @@ public final class Trackers {
 				DropCard.onChat(message, line);
 				DeathRecap.onChat(line);
 				Goldor.onChat(line);
+				Notes.onChat(line);
 			} catch (Exception e) {
 				SkyzenClient.LOGGER.debug("[Skyzen] Drop card / death check failed", e);
 			}

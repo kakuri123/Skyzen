@@ -96,6 +96,7 @@ public final class Hud {
 		DeathRecap.render(g, mc.font);
 		Goldor.render(g, mc.font);
 		Wrapped.render(g, mc.font);
+		Bedtime.render(g, mc.font);
 		Trophies.render(g, mc.font);
 	}
 

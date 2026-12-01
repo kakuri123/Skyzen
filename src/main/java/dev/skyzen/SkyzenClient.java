@@ -414,6 +414,33 @@ public class SkyzenClient implements ClientModInitializer {
 						ctx.getSource().sendFeedback(Component.literal("[SZ] Sample P3 report card and PY crush timer.").withStyle(ChatFormatting.GOLD));
 						return 1;
 					})))
+				.then(ClientCommands.literal("dragons").executes(ctx -> {
+					LootWheel.showLog(ctx.getSource());
+					return 1;
+				}))
+				.then(ClientCommands.literal("notes").executes(ctx -> {
+					Notes.list(ctx.getSource());
+					return 1;
+				}))
+				.then(ClientCommands.literal("note")
+					.then(ClientCommands.argument("player", StringArgumentType.word())
+						.executes(ctx -> {
+							Notes.set(ctx.getSource(), StringArgumentType.getString(ctx, "player"), null);
+							return 1;
+						})
+						.then(ClientCommands.argument("text", StringArgumentType.greedyString()).executes(ctx -> {
+							Notes.set(ctx.getSource(), StringArgumentType.getString(ctx, "player"), StringArgumentType.getString(ctx, "text"));
+							return 1;
+						}))))
+				.then(ClientCommands.literal("bedtime")
+					.executes(ctx -> {
+						ctx.getSource().sendFeedback(Component.literal("[SZ] " + Bedtime.set("", System.currentTimeMillis())).withStyle(ChatFormatting.LIGHT_PURPLE));
+						return 1;
+					})
+					.then(ClientCommands.argument("when", StringArgumentType.greedyString()).executes(ctx -> {
+						ctx.getSource().sendFeedback(Component.literal("[SZ] " + Bedtime.set(StringArgumentType.getString(ctx, "when"), System.currentTimeMillis())).withStyle(ChatFormatting.LIGHT_PURPLE));
+						return 1;
+					})))
 				.then(ClientCommands.literal("trophies").executes(ctx -> {
 					Trophies.show(ctx.getSource());
 					return 1;
