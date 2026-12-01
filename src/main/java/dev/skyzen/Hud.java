@@ -35,6 +35,7 @@ public final class Hud {
 				new Element("Best chest", () -> c.chestBox, () -> Chests.hudLines(true)),
 				new Element("Slayer", () -> c.slayerBox, () -> SlayerTracker.hudLines(true)),
 				new Element("Dungeon splits", () -> c.dungeonBox, () -> Dungeons.hudLines(true)),
+				new Element("F7 boss (Storm, P3)", () -> c.goldorBox, () -> Goldor.hudLines(true)),
 				new Element("Waypoints", () -> c.wpBox, () -> Waypoints.hudLines(true)),
 				new Element("Pet", () -> c.petBox, () -> Pets.hudLines(true)),
 				new Element("Route", () -> c.routeBox, () -> Routes.hudLines(true)),
@@ -75,6 +76,7 @@ public final class Hud {
 			if (c.chestBox.enabled && Chests.visible()) draw(g, mc.font, c.chestBox, Chests.hudLines(false), w, h, false, false);
 			if (SlayerTracker.visible()) draw(g, mc.font, c.slayerBox, SlayerTracker.hudLines(false), w, h, false, false);
 			if (Dungeons.visible()) draw(g, mc.font, c.dungeonBox, Dungeons.hudLines(false), w, h, false, false);
+			if (Goldor.visible()) draw(g, mc.font, c.goldorBox, Goldor.hudLines(false), w, h, false, false);
 			if (Waypoints.visible()) draw(g, mc.font, c.wpBox, Waypoints.hudLines(false), w, h, false, false);
 			if (Pets.visible()) draw(g, mc.font, c.petBox, Pets.hudLines(false), w, h, false, false);
 			if (Routes.visible()) draw(g, mc.font, c.routeBox, Routes.hudLines(false), w, h, false, false);
@@ -92,6 +94,7 @@ public final class Hud {
 		SlotMachine.render(g, mc.font);
 		DropCard.render(g, mc.font);
 		DeathRecap.render(g, mc.font);
+		Goldor.render(g, mc.font);
 		Wrapped.render(g, mc.font);
 		Trophies.render(g, mc.font);
 	}

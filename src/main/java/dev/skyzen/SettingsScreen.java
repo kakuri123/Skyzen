@@ -271,6 +271,19 @@ public class SettingsScreen extends Screen {
 						Config.get().dungeonPbs.clear();
 						confirmDungeonUntil = 0;
 					} else confirmDungeonUntil = System.currentTimeMillis() + 3000;
+				}),
+				new Toggle("F7 / M7 boss help", () -> "Terminal plan, PY timer, boss box, P3 report.", () -> c.goldorEnabled, v -> c.goldorEnabled = v),
+				new Toggle("Terminal plan", () -> "Outlines your class's terminals in each P3 section.", () -> c.terminalPlan, v -> c.terminalPlan = v),
+				new Choice("Plan", () -> "M7 Guides: the community split by class.", () -> c.goldorPreset, v -> c.goldorPreset = v, () -> Goldor.PRESETS, null),
+				new Choice("Your class", () -> "Auto reads it from the tab list.", () -> c.dungeonClass, v -> c.dungeonClass = v, () -> Goldor.CLASS_CHOICES, null),
+				new Info("Class now", () -> "/sz p3 lists your jobs in every section.", () -> Goldor.myClass() == null ? "unknown" : Goldor.myClass()),
+				new Toggle("PY crush timer", () -> "Big countdown to crushing Storm under purple.", () -> c.pyTimer, v -> c.pyTimer = v),
+				new Toggle("Boss box", () -> "Storm pad and lightning, Goldor tick, P3 progress.", () -> c.goldorBox.enabled, v -> c.goldorBox.enabled = v),
+				new Toggle("P3 report card", () -> "Section times and who did what, at the Core.", () -> c.p3Report, v -> c.p3Report = v),
+				new Toggle("Terminal times in chat", () -> "How long each of your terminals took, with PBs.", () -> c.termTimesChat, v -> c.termTimesChat = v),
+				new Action("P3 report + PY timer", () -> "Closes this and shows a sample of both.", () -> "Test", () -> {
+					minecraft.gui.setScreen(null);
+					Goldor.test();
 				}))));
 		List<Row> chatRows = new ArrayList<>();
 		chatRows.add(new Toggle("Chat cleaner", () -> "Hides the kinds of spam turned on below.", () -> c.chatFilter, v -> c.chatFilter = v));
@@ -393,6 +406,7 @@ public class SettingsScreen extends Screen {
 				new Info("/sz card", () -> "Deals a test drop card.", () -> ""),
 				new Info("/sz deaths", () -> "This session's deaths. test: a sample recap.", () -> ""),
 				new Info("/sz trophies", () -> "Every trophy, and how to get the rest.", () -> ""),
+				new Info("/sz p3", () -> "Your terminal jobs in every section. test: samples.", () -> ""),
 				new Info("/sz wrapped", () -> "Your session as story slides.", () -> ""),
 				new Info("/sz chests", () -> "Most valuable chests on your island.", () -> ""),
 				new Info("/sz sven", () -> "Possessed wolf glow. /sz glow tests it.", () -> ""),

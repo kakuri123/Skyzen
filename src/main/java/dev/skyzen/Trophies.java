@@ -40,6 +40,8 @@ public final class Trophies {
 			new Trophy("stonks", "Stonks", "Get a Stock of Stonks payout logged", 0),
 			new Trophy("million", "Seven Figures", "Make 1M profit in one session", 1),
 			new Trophy("ten_million", "Big Fish", "Make 10M profit in one session", 2),
+			new Trophy("term_fast", "Terminal Velocity", "Finish a terminal in under 2 seconds", 1),
+			new Trophy("p3_mvp", "Carry", "Do the most in P3 (top of the report card)", 1),
 			new Trophy("one_shot", "Glass Cannon", "Go from full health to dead in under a second", 0),
 			new Trophy("deaths5", "Respawn Speedrun", "Die 5 times in 10 minutes", 0),
 			new Trophy("night_owl", "Night Owl", "Still playing at 3am", 0),

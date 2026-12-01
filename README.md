@@ -2,7 +2,9 @@
 
 A client-side Fabric mod for Hypixel SkyBlock on Minecraft **26.2**.
 
-**New in 1.4.0:** a slot machine for Divan runs, drop cards, death recaps, trophies, Session Wrapped and a switch that turns everything off. Stonks only counts stocks Richard pays you now. [More below](#new-in-140).
+**New in 1.5.0:** F7/M7 boss help: your class's terminals outlined in every Goldor section, a PY crush timer, Storm and Goldor timers, terminal times with bests and a P3 report card. [More below](#new-in-150).
+
+**1.4.0:** a slot machine for Divan runs, drop cards, death recaps, trophies, Session Wrapped and a switch that turns everything off. Stonks only counts stocks Richard pays you now. [More below](#new-in-140).
 
 - **Settings window**: type `/sz`. Everything is in one place, in tabs: Skyzen, Flips, HUD, Fishing, Catches, Stonks, Zealots, Gambling, Skills, Timers, Slayer, Mobs, Dungeons, Chat, Alerts, Tools, Items, Kuudra, Routes, Chests and About.
 - **Fishing bite sound**: when "!!!" appears over your bobber, Skyzen plays a soft sound you pick (chimes, bubble pops, harp and more), as loud as you like, and it can mute Hypixel's own bite sound.
@@ -73,6 +75,19 @@ Copy the Skyzen jar and Fabric API into your mods folder, and delete the old Sky
 
 If you used Flip Finder Link before, delete `flipfinder-link-*.jar`. Skyzen replaces it and takes over your settings and Stonks history.
 
+## New in 1.5.0
+
+### F7 / M7 boss help (`/sz p3`, `/sz` → Dungeons)
+
+- **Terminal plan.** Skyzen reads your class from the tab list (or you pick it) and outlines the terminals, levers and device that are yours in the Goldor section you're in, with a label on each ("★ Terminal 2", "★ Lights On") in your class colour, through walls. Each one drops off the moment it's done, by you or anyone else. It follows the M7 Guides community plan; pick **Everything** to outline every task in the section instead. `/sz p3` lists your jobs in all four sections.
+- **PY crush timer.** When Storm says "ENERGY HEED MY CALL!" (or "THUNDER LET ME BE YOUR CATALYST!"), a big countdown with a draining bar shows when to crush him under the purple pillar, beeping on the last two seconds and flashing **CRUSH!**.
+- **Boss box.** During Storm: the pad tick, lightning and the PY countdown. After Storm: when terminals open. During P3: the section, terminals, levers, device and gate, Goldor's death tick, and your jobs with a tick on each one done. Timers count server ticks, so lag doesn't throw them off.
+- **Terminal times.** Every terminal you do is timed from the moment its menu opens, with a best for each kind (numbers, colours, starts with, panes, rubix, melody).
+- **P3 report card.** When the Core opens, a card shows each section's time against your best, your P3 time and PB, and who did how many terminals, levers and devices (with their class), the top one crowned. Your terminal average and fastest are at the bottom.
+- Two new trophies: **Terminal Velocity** (a terminal under 2 seconds) and **Carry** (top of the P3 report card).
+
+`/sz p3 test` shows a sample report card and PY timer.
+
 ## New in 1.4.0
 
 ### Turn everything off (`/sz` → Skyzen)
@@ -93,7 +108,7 @@ When you die a card slides in with what killed you, your health over the last 12
 
 ### Trophies (`/sz trophies`)
 
-17 Skyzen trophies for things that happen while you play: a jackpot on the slot machine, a holo drop card, a rare drop on the dragon wheel, a mythic sea creature, a new route PB, a Stonks payout, 1M and 10M sessions, playing at 3am, a 4-hour session, dying from full health in under a second, and more. A trophy slides in at the top right when you unlock one. `/sz trophies` lists them all, locked ones included, so you know what to go for.
+19 Skyzen trophies for things that happen while you play: a jackpot on the slot machine, a holo drop card, a rare drop on the dragon wheel, a mythic sea creature, a new route PB, a Stonks payout, 1M and 10M sessions, playing at 3am, a 4-hour session, dying from full health in under a second, and more. A trophy slides in at the top right when you unlock one. `/sz trophies` lists them all, locked ones included, so you know what to go for.
 
 ### Session Wrapped (`/sz wrapped`)
 
@@ -113,7 +128,7 @@ Your session as story slides: time played, coins made, best drop, bosses, Zealot
 | Timers | Timer box, sound, alert page, quick timer (5 min to 2 hours) with a Start button, your next 5 timers with Remove, clear all |
 | Slayer | Slayer box, kill time in chat or party, boss spawn and mini-boss alerts and their sound, slayer profit line, pace ghost and DPS, RNG meter (odds in the box, a line after each boss, drop luck in chat, extra Magic Find), session and PB, possessed wolf glow, glow colour, only my boss, possessed wolf title, glow test, record a fight |
 | Mobs | Mob highlighter groups (your boss, mini-bosses, rare sea creatures, Diana mobs, your own list), each on or off with its own colour |
-| Dungeons | Run splits, splits box, run time in chat, personal best, forget PBs |
+| Dungeons | Run splits, splits box, run time in chat, personal best, forget PBs, F7/M7 boss help on/off, terminal plan, plan (M7 Guides or Everything), your class (auto or pick), PY crush timer, boss box, P3 report card, terminal times in chat, test |
 | Chat | Chat cleaner on/off, lines hidden, and each kind of spam on or off |
 | Alerts | Bazaar order filled, auction sold, outbid, server restart, low health warning, alert sound, alert page, test |
 | Tools | Price tooltips (bazaar, BIN, NPC, whole stack), menu value key, waypoints (from chat, only party, beam, box, remove when reached, death spot, how long they last, share my spot), pet box, trade chat prices and the smallest item value, coin log and coin box, goal box |
@@ -506,6 +521,7 @@ Shows how many coins you're making for each skill, and overall.
 | `/sz card` | Deals a test drop card |
 | `/sz deaths` | This session's deaths and your nemesis. `test` shows a sample recap |
 | `/sz trophies` | Every trophy, unlocked or not |
+| `/sz p3` | Your class and your terminal jobs in each Goldor section, plus your terminal bests. `test` shows a sample report card and PY timer |
 | `/sz wrapped` | Session Wrapped slides. Again to close |
 | `/sz wheel` | Test spin of the dragon loot wheel. Add a dragon (`/sz wheel superior`) to pick which |
 | `/sz route presets` | The built-in Galatea foraging routes. `/sz route preset <name>` turns one on |
@@ -544,4 +560,4 @@ Shows how many coins you're making for each skill, and overall.
 
 ## Credits
 
-Built from the official Fabric example mod for 26.2 (CC0). Fish-bite detection follows the same "!!!" marker that Skyblocker uses, Bestiary, Pity and Skills tab lines and the skill XP action bar follow the formats SkyHanni reads, skill XP tables come from the NEU repo, and the sea creature spawn messages and rarities come from Skyblocker's list (github.com/SkyblockerMod/Skyblocker). Chat filter patterns, slayer, dungeon split and pet message texts follow Skyblocker's and SkyHanni's. RNG meter XP requirements come from the NEU repo (constants/rngscore.json), the RNG meter menu format from NEU, the 3× meter boost from the Hypixel wiki, route import formats from Skyblocker, the dragon item skins and colours from the NotEnoughUpdates item repo, the built-in foraging routes from M2AT, scripttkittyy and Kassumi_ (via waypointermod.com), the Kuudra slam floor colours, supply positions, safe spots and Elle's lines from Skyblocker's Kuudra helpers, the "moving or facing" rule from the Hypixel wiki, and the tentacle's build and 20-block reach from Phantom Addons' measurements. Data comes from Hypixel's public API, NotEnoughUpdates and SkyShards (MIT). MIT licence, see `LICENSE`.
+Built from the official Fabric example mod for 26.2 (CC0). Fish-bite detection follows the same "!!!" marker that Skyblocker uses, Bestiary, Pity and Skills tab lines and the skill XP action bar follow the formats SkyHanni reads, skill XP tables come from the NEU repo, and the sea creature spawn messages and rarities come from Skyblocker's list (github.com/SkyblockerMod/Skyblocker). Chat filter patterns, slayer, dungeon split and pet message texts follow Skyblocker's and SkyHanni's. RNG meter XP requirements come from the NEU repo (constants/rngscore.json), the RNG meter menu format from NEU, the 3× meter boost from the Hypixel wiki, route import formats from Skyblocker, the dragon item skins and colours from the NotEnoughUpdates item repo, the built-in foraging routes from M2AT, scripttkittyy and Kassumi_ (via waypointermod.com), the Kuudra slam floor colours, supply positions, safe spots and Elle's lines from Skyblocker's Kuudra helpers, the "moving or facing" rule from the Hypixel wiki, and the tentacle's build and 20-block reach from Phantom Addons' measurements. Goldor terminal and lever positions and the class plan are the M7 Guides community's (via Stella's terms.json); the Storm and Goldor timings (PY 55 ticks, pad 20, lightning 520, Goldor 60, terminals 64) and counting server ticks from ping packets follow Odin (BSD 3-Clause). Data comes from Hypixel's public API, NotEnoughUpdates and SkyShards (MIT). MIT licence, see `LICENSE`.

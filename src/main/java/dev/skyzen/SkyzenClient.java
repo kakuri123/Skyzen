@@ -91,6 +91,7 @@ public class SkyzenClient implements ClientModInitializer {
 				while (valueKey.consumeClick()) ;
 				if (!wasOff) {
 					Routes.clearMarkers(client);
+					Goldor.clearMarkers(client);
 					Trophies.unlock("zen");
 				}
 				wasOff = true;
@@ -401,6 +402,16 @@ public class SkyzenClient implements ClientModInitializer {
 					})
 					.then(ClientCommands.literal("test").executes(ctx -> {
 						DeathRecap.test();
+						return 1;
+					})))
+				.then(ClientCommands.literal("p3")
+					.executes(ctx -> {
+						Goldor.show(ctx.getSource());
+						return 1;
+					})
+					.then(ClientCommands.literal("test").executes(ctx -> {
+						Goldor.test();
+						ctx.getSource().sendFeedback(Component.literal("[SZ] Sample P3 report card and PY crush timer.").withStyle(ChatFormatting.GOLD));
 						return 1;
 					})))
 				.then(ClientCommands.literal("trophies").executes(ctx -> {

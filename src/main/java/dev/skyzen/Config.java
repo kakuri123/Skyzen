@@ -464,6 +464,22 @@ public final class Config {
 	public Map<String, Integer> dropCardCounts = new LinkedHashMap<>();
 	public double dropCardValue, dropCardBest;
 	public String dropCardBestName = "";
+	/** F7/M7 boss help: terminal plan, PY timer, boss box, terminal times, P3 report. */
+	public boolean goldorEnabled = true;
+	/** Outline your class's terminals, levers and device in each Goldor section. */
+	public boolean terminalPlan = true;
+	/** Index into Goldor.PRESETS. */
+	public int goldorPreset;
+	/** Index into Goldor.CLASS_CHOICES (0 = read from the tab list). */
+	public int dungeonClass;
+	public Box goldorBox = new Box(0.02, 0.38);
+	public boolean pyTimer = true;
+	public boolean p3Report = true;
+	public boolean termTimesChat = true;
+	/** Terminal kind → your fastest time (ms). */
+	public Map<String, Long> termPbs = new LinkedHashMap<>();
+	/** "M7|S1" … "M7|P3" → your fastest section and P3 times (ms). */
+	public Map<String, Long> p3Pbs = new LinkedHashMap<>();
 	/** The death recap card when you die. */
 	public boolean deathRecap = true;
 	/** Trophy ID → when you unlocked it. */
@@ -630,6 +646,11 @@ public final class Config {
 			if (c.dropCardCounts == null) c.dropCardCounts = new LinkedHashMap<>();
 			if (c.dropCardBestName == null) c.dropCardBestName = "";
 			if (c.trophies == null) c.trophies = new LinkedHashMap<>();
+			if (c.goldorBox == null) c.goldorBox = new Box(0.02, 0.38);
+			if (c.termPbs == null) c.termPbs = new LinkedHashMap<>();
+			if (c.p3Pbs == null) c.p3Pbs = new LinkedHashMap<>();
+			c.goldorPreset = Math.floorMod(c.goldorPreset, Goldor.PRESETS.length);
+			c.dungeonClass = Math.floorMod(c.dungeonClass, Goldor.CLASS_CHOICES.length);
 			c.trophies.values().removeIf(v -> v == null);
 			if (c.invBox == null) c.invBox = new Box(0.40, 0.48);
 			if (c.bzBox == null) c.bzBox = new Box(0.40, 0.34);
@@ -669,6 +690,7 @@ public final class Config {
 		c.invBox = new Box(0.40, 0.48);
 		c.bzBox = new Box(0.40, 0.34);
 		c.kuudraBox = new Box(0.74, 0.06);
+		c.goldorBox = new Box(0.02, 0.38);
 	}
 
 	public static void save() {

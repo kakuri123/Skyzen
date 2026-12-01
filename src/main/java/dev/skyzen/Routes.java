@@ -181,7 +181,7 @@ public final class Routes {
 
 	private static Shulker box(Minecraft mc, int[] p) {
 		Shulker s = new Shulker(EntityTypes.SHULKER, mc.level);
-		s.setId(nextId--);
+		s.setId(newMarkerId());
 		s.setPos(p[0] + 0.5, p[1], p[2] + 0.5);
 		s.setInvisible(true);
 		s.setNoGravity(true);
@@ -192,7 +192,7 @@ public final class Routes {
 
 	private static ArmorStand label(Minecraft mc, int[] p, String text, boolean first) {
 		ArmorStand a = new ArmorStand(EntityTypes.ARMOR_STAND, mc.level);
-		a.setId(nextId--);
+		a.setId(newMarkerId());
 		a.setPos(p[0] + 0.5, p[1] + (first ? 1.15 : 1.0), p[2] + 0.5);
 		a.setInvisible(true);
 		a.setNoGravity(true);
@@ -216,9 +216,16 @@ public final class Routes {
 
 	/** Outline colour for Skyzen's own marker boxes (0 for anything else). */
 	static int colour(Entity e) {
+		int g = Goldor.colour(e);
+		if (g != 0) return g;
 		if (targetBox != null && e.getId() == targetBox.getId()) return TARGET;
 		if (nextBox != null && e.getId() == nextBox.getId()) return NEXT;
 		return 0;
+	}
+
+	/** An ID for a new marker entity (Skyzen's own, only on your screen). */
+	static int newMarkerId() {
+		return nextId--;
 	}
 
 	/** One of Skyzen's marker entities: not clickable, not solid. */
