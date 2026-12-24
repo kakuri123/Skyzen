@@ -45,6 +45,16 @@ public class SkyzenClient implements ClientModInitializer {
 	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
 	private static boolean wasOff;
+	/** The last message Skyzen read, so a hidden line isn't read twice. */
+	private static Component lastRead;
+
+	private static void read(Component m, boolean overlay) {
+		lastRead = m;
+		if (off()) return;
+		if (!overlay) Check.lines++;
+		Catches.onChat(m, overlay);
+		Trackers.onChat(m, overlay);
+	}
 
 	/** The "turn everything off" setting is on. */
 	public static boolean off() {
@@ -75,9 +85,20 @@ public class SkyzenClient implements ClientModInitializer {
 		waypointKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skyzen.waypoint", -1, CATEGORY));
 		// rare catch alerts read chat (sea creature spawn messages, rare drops, trophy fish...)
 		Catches.load();
-		ClientReceiveMessageEvents.ALLOW_GAME.register((m, o) -> off() || Catches.onChat(m, o));
-		// Zealot and gambling trackers read chat too (Special Zealots, Summoning Eyes, dragon kills, dice, nucleus loot)
-		ClientReceiveMessageEvents.ALLOW_GAME.register((m, o) -> off() || Trackers.onChat(m, o));
+		// and so do the trackers (Special Zealots, Summoning Eyes, dragon kills, dice, nucleus loot, Kuudra...). Skyzen reads
+		// each line before other mods get to it, because one that hides or redraws a line stops everyone after it from
+		// seeing it. If a mod still got there first, the "cancelled" event hands the line over.
+		Identifier first = Identifier.fromNamespaceAndPath(MOD_ID, "read_first");
+		ClientReceiveMessageEvents.ALLOW_GAME.register(first, (m, o) -> {
+			read(m, o);
+			return true;
+		});
+		ClientReceiveMessageEvents.ALLOW_GAME.addPhaseOrdering(first, Event.DEFAULT_PHASE);
+		ClientReceiveMessageEvents.GAME_CANCELED.register((m, o) -> {
+			if (m == lastRead) return;
+			if (!o) Check.rescued++;
+			read(m, o);
+		});
 		// the chat cleaner runs after every mod's normal chat listeners (Skyzen's and anyone else's), so hiding a line never
 		// stops another feature from reading it
 		Identifier late = Identifier.fromNamespaceAndPath(MOD_ID, "chat_cleaner");
@@ -92,6 +113,7 @@ public class SkyzenClient implements ClientModInitializer {
 				if (!wasOff) {
 					Routes.clearMarkers(client);
 					Goldor.clearMarkers(client);
+					Marks.clear();
 					Trophies.unlock("zen");
 				}
 				wasOff = true;
@@ -105,7 +127,9 @@ public class SkyzenClient implements ClientModInitializer {
 			}
 			Stonks.tick(client);
 			Fishing.tick(client);
+			Marks.begin();
 			Trackers.tick(client);
+			Marks.end();
 		});
 
 		// movable HUD boxes, the REEL! flash, and the Stonks lines under Richard's menu item
@@ -550,6 +574,10 @@ public class SkyzenClient implements ClientModInitializer {
 					Gear.showBag(ctx.getSource());
 					return 1;
 				}))
+				.then(ClientCommands.literal("check").executes(ctx -> {
+					Check.show(ctx.getSource()::sendFeedback);
+					return 1;
+				}))
 				.then(ClientCommands.literal("kuudra").executes(ctx -> {
 					Kuudra.show(ctx.getSource());
 					return 1;
@@ -705,11 +733,11 @@ public class SkyzenClient implements ClientModInitializer {
 		return "http://127.0.0.1:" + LinkServer.PORT + "/";
 	}
 
-	private static void browse() {
+	static void browse() {
 		browse(url());
 	}
 
-	private static void browse(String url) {
+	static void browse(String url) {
 		CompletableFuture.runAsync(() -> Util.getPlatform().openUri(url)).exceptionally(e -> {
 			LOGGER.warn("[Skyzen] Could not open the browser", e);
 			return null;

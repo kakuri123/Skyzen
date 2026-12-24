@@ -24,7 +24,7 @@ public final class SlayerTracker {
 	static final Pattern QUEST_BOSS = Pattern.compile("\\b(Revenant Horror|Atoned Horror|Tarantula Broodfather|Conjoined Brood|Sven Packmaster|Voidgloom Seraph|Inferno Demonlord|Riftstalker Bloodfiend|Bloodfiend)(?:\\s+(V|IV|III|II|I))?\\b");
 	static final Pattern XP_LINE = Pattern.compile("^(Wolf|Zombie|Spider|Enderman|Blaze|Vampire) Slayer LVL (\\d) - (?:Next LVL in ([\\d,]+) XP!|LVL MAXED OUT!)$");
 	static final Pattern RNG_LINE = Pattern.compile("^RNG Meter - ([\\d,]+) Stored XP$");
-	static final Pattern MINIBOSS = Pattern.compile("^SLAYER MINI-BOSS (.+?) has spawned!$");
+	static final Pattern MINIBOSS = Pattern.compile("^(?:SLAYER )?MINI-?BOSS!? (?:(?:An?|The) )?(.+?) (?:has )?spawned!$");
 	/** "36.1M/40M❤" or "1.2M❤" (the number right before the heart). */
 	static final Pattern HP = Pattern.compile("([\\d.,]+[kKMB]?)(?:/([\\d.,]+[kKMB]?))?\\s*❤");
 	static final Pattern CLOCK = Pattern.compile("\\b(\\d{1,2}):(\\d{2})\\b");

@@ -63,6 +63,7 @@ public final class Hud {
 		if (!(screen instanceof HudEditorScreen) && !(screen instanceof SettingsScreen)) {
 			Config c = Config.get();
 			int w = g.guiWidth(), h = g.guiHeight();
+			Marks.render(g, mc.font);   // under the boxes
 			if (c.flips.enabled) {
 				List<Stonks.Line> lines = flipLines(false);
 				if (!lines.isEmpty()) draw(g, mc.font, c.flips, lines, w, h, false, false);

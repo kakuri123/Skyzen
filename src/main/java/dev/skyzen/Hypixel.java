@@ -1,6 +1,5 @@
 package dev.skyzen;
 
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.multiplayer.ClientPacketListener;
@@ -75,7 +74,7 @@ public final class Hypixel {
 		for (PlayerInfo info : conn.getOnlinePlayers()) {
 			Component name = info.getTabListDisplayName();
 			if (name == null) continue;
-			String s = ChatFormatting.stripFormatting(name.getString());
+			String s = Glyphs.clean(name.getString());
 			if (s == null || s.isBlank()) continue;
 			out.add(s);
 			String t = s.strip();
@@ -93,14 +92,14 @@ public final class Hypixel {
 			Scoreboard sb = mc.level.getScoreboard();
 			Objective obj = sb.getDisplayObjective(DisplaySlot.SIDEBAR);
 			if (obj == null) return;
-			String title = ChatFormatting.stripFormatting(obj.getDisplayName().getString());
+			String title = Glyphs.clean(obj.getDisplayName().getString());
 			guest = title != null && title.strip().endsWith("GUEST");
 			List<String> lines = new ArrayList<>();
 			for (ScoreHolder holder : sb.getTrackedPlayers()) {
 				if (!sb.listPlayerScores(holder).containsKey(obj)) continue;
 				PlayerTeam team = sb.getPlayersTeam(holder.getScoreboardName());
 				if (team == null) continue;
-				String s = ChatFormatting.stripFormatting(team.getPlayerPrefix().getString() + team.getPlayerSuffix().getString());
+				String s = Glyphs.clean(team.getPlayerPrefix().getString() + team.getPlayerSuffix().getString());
 				if (s != null && !s.isBlank()) lines.add(s);
 			}
 			sidebar = lines;
@@ -172,7 +171,7 @@ public final class Hypixel {
 		List<String> hovers = new ArrayList<>();
 		collectHover(message, hovers, 0);
 		for (String h : hovers) {
-			String text = ChatFormatting.stripFormatting(h);
+			String text = Glyphs.clean(h);
 			if (text == null || !text.contains("Added items")) continue;
 			// only the "Added items" part
 			int cut = text.indexOf("Removed items");

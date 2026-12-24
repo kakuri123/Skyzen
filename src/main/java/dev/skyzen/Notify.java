@@ -11,7 +11,7 @@ import java.util.regex.Pattern;
  * to restart, and (if you turn it on) low health. Each one is a title, your alert sound and the second-screen page.
  */
 public final class Notify {
-	static final Pattern BZ_FILLED = Pattern.compile("^\\[Bazaar] Your (Buy Order|Sell Offer) for ([\\d,]+)x (.+?) was filled!$");
+	static final Pattern BZ_FILLED = Pattern.compile("^\\[Bazaar] Your (Buy Order|Sell Offer) for ([\\d,]+)x (.+?) was filled!(?: .*)?$");
 	static final Pattern AH_SOLD = Pattern.compile("^\\[Auction] (.+?) bought (.+?) for ([\\d,]+) coins CLICK$");
 	static final Pattern AH_OUTBID = Pattern.compile("^\\[Auction] (.+?) outbid you by ([\\d,]+) coins for (.+?) CLICK$");
 	static final Pattern RESTART_CHAT = Pattern.compile("^\\[Important] This server will restart soon: (.+)$");

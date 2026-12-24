@@ -38,8 +38,6 @@ public final class RngMeter {
 	static final Pattern ODDS = Pattern.compile("Odds: (.+?) \\(([\\d.]+)%(?:\\s+([\\d.]+)%)?\\)");
 	static final Pattern PROGRESS = Pattern.compile("([\\d,.]+[kKmM]?)\\s*/\\s*([\\d,.]+[kKmM]?)");
 	static final Pattern CHANGED = Pattern.compile("^You set your (.+?) RNG Meter to drop (.+?)!$");
-	/** "RARE DROP! (Overflux Capacitor) (+180% ✯ Magic Find)", "VERY RARE DROP!  (2x Foul Flesh)", "CRAZY RARE DROP!  (Pocket Espresso Machine)". */
-	static final Pattern DROP = Pattern.compile("^(?:[A-Z]+ )*DROP!\\s+\\(?(?:([\\d,]+)x )?([^()]+?)\\)?(?:\\s+\\(\\+.*\\))?$");
 
 	private static int ticks;
 	/** The meter just paid out: which boss, so the drop message that comes with it isn't counted twice. */
@@ -203,12 +201,13 @@ public final class RngMeter {
 			}
 			return;
 		}
-		m = DROP.matcher(clean);
-		if (m.matches() && (SlayerTracker.spawnAt > 0 || System.currentTimeMillis() - SlayerTracker.lastKillAt < 15_000 || SlayerTracker.questActive)) {
+		Drops.Drop d = Drops.parse(clean);
+		if (d != null && (SlayerTracker.spawnAt > 0 || System.currentTimeMillis() - SlayerTracker.lastKillAt < 15_000 || SlayerTracker.questActive)) {
 			String key = current();
 			if (key.isEmpty()) return;
-			String item = m.group(2).trim();
+			String item = d.name();
 			Config.RngInfo i = info(key);
+			if (!Drops.onMeter(NEED.get(key), i, d)) return;   // fishing, Diana or an everyday drop while the quest is open
 			if (item.equals(i.item) && System.currentTimeMillis() - meterDropAt < 10_000) return;   // already said by the meter line
 			record(key, item, false);
 		}

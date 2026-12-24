@@ -2,15 +2,15 @@
 
 A client-side Fabric mod for Hypixel SkyBlock on Minecraft **26.2**.
 
-**New in 1.6.0:** the dragon loot wheel reads your drop properly (no more Fragments then a second spin), lets you pick how long it spins, and hides the loot on the ground until you pick it up. Plus `/sz dragons`, player notes and a bedtime reminder. [More below](#new-in-160).
+**New in 1.7.0:** a new settings window with search, Kuudra helpers you can actually see, alerts only for drops that are worth something, a dragon wheel that waits for your loot instead of guessing, and Skyzen reads Hypixel's new icons. [More below](#new-in-170).
 
 **1.5.0:** F7/M7 boss help: your class's terminals outlined in every Goldor section, a PY crush timer, Storm and Goldor timers, terminal times with bests and a P3 report card. [More below](#new-in-150).
 
 **1.4.0:** a slot machine for Divan runs, drop cards, death recaps, trophies, Session Wrapped and a switch that turns everything off. Stonks only counts stocks Richard pays you now. [More below](#new-in-140).
 
-- **Settings window**: type `/sz`. Everything is in one place, in tabs: Skyzen, Flips, HUD, Fishing, Catches, Stonks, Zealots, Gambling, Skills, Timers, Slayer, Mobs, Dungeons, Chat, Alerts, Tools, Items, Kuudra, Routes, Chests and About.
+- **Settings window**: type `/sz` and start typing to search every setting. Pages are grouped down the side: General, Money, Combat and Skills.
 - **Fishing bite sound**: when "!!!" appears over your bobber, Skyzen plays a soft sound you pick (chimes, bubble pops, harp and more), as loud as you like, and it can mute Hypixel's own bite sound.
-- **Rare catch alerts**: a big title, a sound and an alert-page notification for rare sea creatures (Jawbus, Thunder, Hydra and the rest), rare drops, Diamond trophy fish and Great or Outstanding treasure.
+- **Rare catch alerts**: a big title, a sound and an alert-page notification for rare sea creatures (Jawbus, Thunder, Hydra and the rest), drops worth 1M or more (you pick how much), Diamond trophy fish and Great or Outstanding treasure.
 - **Second-screen fishing alert**: a page for your other monitor that flashes red, beeps and can send a Windows notification on every bite. It can pop out as a small always-on-top window.
 - **Flip alerts**: pairs with the Skyzen web page. New auction flips show in chat and above your hotbar. Press **O** to open the newest one.
 - **Stock of Stonks tracker**: reads Richard's Stonks Auction, shows the profit for each tier, and keeps your profit for every round. It warns you before each round ends (5 minutes by default).
@@ -41,8 +41,8 @@ A client-side Fabric mod for Hypixel SkyBlock on Minecraft **26.2**.
 - **Accessory colours**: Legendary-and-up accessories with no enrichment get their slot coloured, and accessories a recombobulator would power up get a gold bar, in every menu (the bag, the auction house, your inventory).
 - **`/sz mp`**: your accessory bag summed up: magical power, which accessories need an enrichment, and which recombobulators give the most power per coin.
 - **Upgrades left**: weapon and armour tooltips list the cheap upgrades still missing (recombobulator, Hot Potato and Fuming books, Art of War or Peace) and what finishing it costs.
-- **Kuudra supply tentacles**: while you're getting supplies, each tentacle's reach is drawn on the ground, every supply is green (no tentacle reaches it) or red, the safe spots are marked, and while you pick one up it tells you to STAND STILL or LOOK AWAY when a tentacle could pull you.
-- **Kuudra slam zones**: finds the floor a tentacle is about to slam, outlines it, shouts MOVE! when you're standing in it and points to the nearest floor out of reach. Plus Kuudra phase splits with a best for every tier.
+- **Kuudra supplies**: every supply and fuel cell gets a box and a beam, green if no tentacle reaches it and red if one does. Empty drop-off piles are marked, then how far each is built. Tentacles get a ring showing how far they reach, and while you pick a supply up it tells you to STAND STILL or LOOK AWAY.
+- **Kuudra slam zones and boss**: fills in the floor a tentacle is about to slam, shouts MOVE! when you're standing in it and marks the nearest safe floor. Kuudra is outlined with his health, and in the Infernal lair it says which way to turn when he comes up. Every phase is timed against your best for that tier.
 - **Bazaar order watcher**: tells you when someone outbids your buy order or undercuts your sell offer, and by how much.
 - **NPC pays more**: a green bar under items an NPC pays more for than the bazaar or auction house would.
 - **Shop value**: in Bits, Copper, Motes, Pelts and North Stars shops, coins per point for every item, with the best three buys marked.
@@ -73,9 +73,41 @@ The first build downloads Minecraft and Fabric, so it takes a few minutes. When 
 
 ## Install
 
-Copy the Skyzen jar and Fabric API into your mods folder, and delete the old Skyzen jar if there is one. For the normal launcher, press Windows+R and type `%appdata%\.minecraft\mods`. For Prism, Modrinth or CurseForge, use that profile's own mods folder.
+Copy the Skyzen jar and Fabric API into your mods folder, and **delete the old Skyzen jar**. The version in the bottom left of `/sz` tells you which one is running. For the normal launcher, press Windows+R and type `%appdata%\.minecraft\mods`. For Prism, Modrinth or CurseForge, use that profile's own mods folder.
 
 If you used Flip Finder Link before, delete `flipfinder-link-*.jar`. Skyzen replaces it and takes over your settings and Stonks history.
+
+## New in 1.7.0
+
+### Settings window
+
+- **Search**: open `/sz` and type. It looks through every setting and command on every page and forgives a typo ("kudra", "whele"). Click a heading to open its page; Esc clears the search, then closes the window.
+- Pages are grouped, settings sit on cards under headings, long lists open as a drop-down (right-click still goes to the next one), and clicking anywhere on a row flips its switch.
+
+### Kuudra
+
+- Everything used to be drawn with particles, which Minecraft skips on Minimal and never draws past 32 blocks. It's all proper boxes, beams and labels now, and they show through walls. Waypoints and the best chest use them too.
+- Supplies and fuel cells, drop-off piles, build progress, slam floors, safe spots, Kuudra's outline and health, and which way he came up in the lair. Each has its own switch in `/sz` → Kuudra.
+- The tier is read from the sidebar and from "entered Kuudra's Hollow, Infernal Tier!", so times and bests are kept per tier again. Bests saved without a tier were a mix of all of them, so those are gone.
+- If another mod hides Elle's lines, the run is picked up from the supplies themselves.
+
+### Drops
+
+- Titles, sounds, the alert page and drop cards only go off for drops worth enough: **Alert for drops worth** in `/sz` → Drops, 1M+ to start with. Griffin Feathers, shark teeth and potatoes stay quiet, whatever Hypixel calls them.
+- Something nobody sells only counts if it's CRAZY RARE, INSANE or RNGESUS, or a Legendary pet.
+- "X after N bosses" only comes for your slayer's own rare drops.
+
+### Dragon loot wheel
+
+- It doesn't guess any more. Loot takes 10 to 30 seconds to turn up, so the wheel shrinks into the corner and waits, then comes back for a proper spin when your drop is there. If nothing shows up by the next egg it goes away without making something up.
+- Only this dragon's own fragments and armour count, so sacrifices, leftovers and crafted armour can't fool it. The Protector dragon gives Holy loot.
+
+### Also
+
+- Hypixel swapped its symbols for icons from its own resource pack. That broke your area, dungeon floor, health warnings, treasure catches and more; Skyzen understands them now.
+- Fixed for Hypixel's newer wording: filled bazaar orders, slayer mini-bosses, trophy fish.
+- `/sz check` lists what Skyzen can read right now, for when something seems dead.
+- It says in chat when a newer Skyzen is out (switch it off in `/sz` → Skyzen). It only tells you; it never downloads anything.
 
 ## New in 1.6.0
 
@@ -140,25 +172,28 @@ Your session as story slides: time played, coins made, best drop, bosses, Zealot
 
 ## Settings (`/sz`)
 
-| Tab | What's there |
+| Page | What's there |
 | --- | --- |
-| Skyzen | **Turn everything off**, drop cards (off, every drop, 250k+, 1M+, 5M+) and a test card, death recap and a test, trophy notes, trophies unlocked, Session Wrapped |
+| Skyzen | **Turn everything off**, update notes, check what Skyzen can read, death recap and a test, trophies, Session Wrapped |
+| HUD | **Move boxes**, background strength, accent colour, flip and Stonks boxes |
+| Alerts | Bazaar orders (filled, outbid, box), auctions, server restart, low health, their sound |
+| Chat | Chat cleaner, and every kind of spam it can hide |
+| Timers | Timer box, sound, alert page, quick timer, your next 5 timers |
 | Flips | Chat alerts, alert sound, hotbar line, your open key, link status, open the web page |
-| HUD | Show or hide each box, background strength, accent colour, **Move boxes** |
-| Fishing | Bite sound on/off, which sound, **loudness** (5% to 300%), pitch, **Test sound**, mute Hypixel's sound, REEL! flash |
-| Zealots | Zealot box, only in the End, profit tracker, Special Zealot alert, average per eye (all time or last 50), all-time totals, where kills are read from, pity meter, reset |
-| Gambling | Gambling box, only while gambling, dragons / dice / Divan runs on or off, result in chat, dragon loot wheel (on/off, spin length, hide loot on the ground, ticking, position, size, test spin), Divan slot machine (on/off, test spin), value items at sell offer or instant sell, totals, reset |
-| Skills | Skill box, show the skill you're training or every skill, only while training, pause XP/h after (30 s to 5 min), level-up alert, reset. Profit: profit tracker, profit in skill box, overall profit box, only while earning, coins from kills, value items at sell offer or instant sell, reset |
-| Timers | Timer box, sound, alert page, quick timer (5 min to 2 hours) with a Start button, your next 5 timers with Remove, clear all |
-| Slayer | Slayer box, kill time in chat or party, boss spawn and mini-boss alerts and their sound, slayer profit line, pace ghost and DPS, RNG meter (odds in the box, a line after each boss, drop luck in chat, extra Magic Find), session and PB, possessed wolf glow, glow colour, only my boss, possessed wolf title, glow test, record a fight |
-| Mobs | Mob highlighter groups (your boss, mini-bosses, rare sea creatures, Diana mobs, your own list), each on or off with its own colour |
-| Dungeons | Run splits, splits box, run time in chat, personal best, forget PBs, F7/M7 boss help on/off, terminal plan, plan (M7 Guides or Everything), your class (auto or pick), PY crush timer, boss box, P3 report card, terminal times in chat, test |
-| Chat | Chat cleaner on/off, lines hidden, and each kind of spam on or off |
-| Alerts | Bazaar order filled, auction sold, outbid, server restart, low health warning, alert sound, alert page, test |
-| Tools | Price tooltips (bazaar, BIN, NPC, whole stack), menu value key, waypoints (from chat, only party, beam, box, remove when reached, death spot, how long they last, share my spot), pet box, trade chat prices and the smallest item value, coin log and coin box, goal box |
-| Routes | The route on now, record one, paste one, share it, back to point 1, turn off, route box, arrow under crosshair, numbers over points, how close counts as reached |
-| Chests | Remember chests, best chest box, beacon on it, best chest and chests saved, forget this profile's chests |
-| Stonks | Value stocks at the sell offer or instant sell, **warn before it ends** (off, 1, 2, 5, 10 or 15 min), when the round ends, **Test warning**, stock price, total profit, mayor check, clear history |
+| Stonks | Which price to use, round-ending warning, totals, history |
+| Drops | Rare drop alerts (off, while fishing, always), **what a drop must be worth**, title, sound, loudness, drop cards |
+| Gambling | Dragon loot wheel (spin length, hide loot, ticking, position, size, test), Divan slot machine, dragon / dice / Divan tracker |
+| Items | Prices on tooltips, NPC pays more, shop value, upgrades left, accessory colours, drop guard, inventory, trade prices, coin log, goals |
+| Chests | Remember chests, best chest box, beam on it |
+| Slayer | Slayer box, kill times, spawn and mini-boss alerts, RNG meter odds, Sven's possessed wolf, sessions and bests |
+| Mobs | Outlines for your boss, mini-bosses, sea creatures, Diana mobs and your own list, each with a colour |
+| Zealots | Zealot box, profit, Special Zealot alert, pity, totals |
+| Dungeons | Run splits, and F7/M7 help: terminal plan, PY timer, boss box, P3 report |
+| Kuudra | Box and times, supplies and fuel cells, piles, tentacle reach, pickup guard, safe spots, slam zones, boss outline, which way he came up |
+| Fishing | Bite sound, which one, **loudness** (5% to 300%), pitch, mute Hypixel's sound, REEL! flash, rare catches, Icy Sinkers |
+| Skills | Skill box, XP per hour, level-up alert, profit per skill, pet box |
+| Routes | Etherwarp routes, and waypoints from chat |
+| Commands | Everything you can type |
 
 Changes save straight away to `config/skyzen.json`. You can also bind a key to open the window in Options > Controls > Key Binds > Skyzen.
 
@@ -166,19 +201,19 @@ Changes save straight away to `config/skyzen.json`. You can also bind a key to o
 
 - Pick from **Soft chime** (the default), Bubble pop, Amethyst, Xylophone, Harp, Flute, Bell, Splash, Retro, XP ding, Level up, Pling (loud) or Fanfare. Most are short two- or three-note tunes rather than one sharp blast. The sound plays when you choose it, so you can hear it straight away.
 - **Loudness** goes from 5% to 300%. 100% is normal, and your Minecraft master volume still applies. Minecraft won't play a single sound above 100%, so above that Skyzen plays 2 or 3 copies together, each at an even share (150% is 2 copies at 75%). When you let go of the slider it plays the sound at the new loudness.
-- **Alert loudness** (`/sz` → Catches) is a separate slider for rare catches, the Stonks warning and big gambling wins.
+- **Alert loudness** (`/sz` → Fishing and Drops) is a separate slider for rare catches, the Stonks warning and big gambling wins.
 - **Mute Hypixel's bite sound**: Skyzen works out which sound Hypixel plays from your first 2 bites, then mutes only that sound, and only near your bobber while you're fishing. If it picks the wrong one, press **Forget** and catch 2 more fish.
 - `/sz fishing` plays your bite sound.
 - Updating from an older Skyzen moves you onto Soft chime at 100% once, because the old sound list was different.
 
-### Rare catch alerts (`/sz` → Catches)
+### Rare catch alerts (`/sz` → Fishing and Drops)
 
 Skyzen reads Hypixel's chat messages and alerts you when something worth knowing about happens:
 
 | Setting | Default | What it catches |
 | --- | --- | --- |
 | Rare sea creatures | Legendary and up | 86 sea creatures, recognised by their spawn message: Lord Jawbus, Thunder, Water Hydra, Titanoboa, Ragnarok, Reindrake and so on. Choose Mythic only, Legendary, Epic or Rare and up |
-| Rare drops | While fishing | RARE DROP!, PET DROP!, CRAZY RARE DROP! and the rest. "While fishing" means your rod was out in the last 5 minutes |
+| Rare drop alerts (Drops page) | While fishing | "While fishing" means your rod was out in the last 5 minutes. Only drops worth **Alert for drops worth** (1M+) or more |
 | Trophy fish | Diamond | Or Gold and up, or Silver and up |
 | Great / Outstanding catch | On | Big fishing treasure |
 | Double hook | Off | Two creatures on one catch |
@@ -194,7 +229,7 @@ The creature list is in `assets/skyzen/sea_creatures.json`. If Hypixel adds new 
 Frozen Steve (fished in Jerry's Workshop) drops an Icy Sinker 4% of the time. Skyzen counts every Frozen Steve you catch (a double hook counts as two) and every Icy Sinker you get.
 
 - When one drops you get a chat line like **Icy Sinker #6! Took 31 Frozen Steves, 2 this session**, and the same text goes to party chat.
-- **Sinker to party chat** in `/sz` → Catches: **Automatically** (default), **Click to send** (a green [Send to party] button on the chat line) or **Off**.
+- **Sinker to party chat** in `/sz` → Fishing: **Automatically** (default), **Click to send** (a green [Send to party] button on the chat line) or **Off**.
 - It counts the drop message, or the sinker turning up in your inventory right after a Frozen Steve if there's no message, never both.
 - `/sz sinkers` shows your total, this session and Frozen Steves since the last one. `/sz sinkers pc` sends your count to party chat any time. `/sz sinkers set 12` sets the total if you had some before. `/sz sinkers reset` clears the Frozen Steve count (the total stays).
 - The total and the Frozen Steve count are saved, so they carry on after a restart.
@@ -338,7 +373,7 @@ They were shared publicly on Waypointer's route library (waypointermod.com) by t
 
 ### Coin log (`/sz coins`)
 
-Every time your purse changes, Skyzen checks what just happened in chat and writes it down with the reason. It knows bazaar buys and sells, buy orders, auction purchases, sales and fees, slayer quests, NPC buys and sells, the bank, Archfiend Dice and more. Small changes with nothing to explain them become "Mob coins", and anything else is "Other". `/sz coins` shows money in and out by reason this session, plus the latest changes. The coin box (off by default, `/sz` → Tools) shows the last few as they happen.
+Every time your purse changes, Skyzen checks what just happened in chat and writes it down with the reason. It knows bazaar buys and sells, buy orders, auction purchases, sales and fees, slayer quests, NPC buys and sells, the bank, Archfiend Dice and more. Small changes with nothing to explain them become "Mob coins", and anything else is "Other". `/sz coins` shows money in and out by reason this session, plus the latest changes. The coin box (off by default, `/sz` → Items) shows the last few as they happen.
 
 ### Trade chat price check
 
@@ -365,13 +400,13 @@ Hover a weapon, armour piece, equipment or accessory and Skyzen lists what's mis
 **Supply tentacles.** While you're getting supplies, a tentacle can pull you off the supply you're picking up. It only does that if you're moving or facing it, and only within about 20 blocks of where it came up out of the lava. From the start of a run until Elle has all her supplies, Skyzen tracks every tentacle and shows you:
 
 - **where each one can grab you**: the edge of its reach drawn on the ground near you (red if you're inside it, orange if not), and a red marker on its tip;
-- **which supplies are safe**: a green column on supplies no tentacle can reach, red on the ones it can. The Kuudra box counts them ("2 clear · 3 in reach") and points to the nearest clear one;
+- **which supplies are safe**: a green box and beam on supplies no tentacle can reach, red on the ones it can. The Kuudra box counts them ("2 clear · 3 in reach") and points to the nearest clear one;
 - **the safe spots** (shop and square) with green sparkles, and the way to the nearest one when a tentacle can reach you;
 - **while you pick a supply up** with a tentacle in reach: **LOOK AWAY** (with where the tentacle is) if you're facing it, **STAND STILL** if you're moving, and a green "it can't pull you" on your action bar once you're still with your back to it. Your alert sound plays when a warning starts.
 
 **Slam zones.** Before a Kuudra tentacle slams down, Hypixel paints the floor it will hit in coloured terracotta (green, lime, yellow, orange, pink or red). Inside Kuudra's Hollow, Skyzen looks at the floor 12 blocks around you a few times a second:
 
-- the edge of every slam zone gets particles in its colour, so you can see where it ends even in the middle of a fight;
+- every slam zone is filled in and outlined in its own colour, so you can see where it ends even in the middle of a fight;
 - when you're standing in one (or about to land in one) you get a big **MOVE!** with an arrow and distance to the nearest safe floor, and your alert sound;
 - that safe spot gets green sparkles. Safe means solid floor with no slam floor within a block of it, because the edge of a slam still catches you;
 - the Kuudra box says "Floor clear", how far the nearest zone is, or which way to go.
@@ -407,7 +442,7 @@ It only outlines mobs with a health tag (not holograms), skips invisible ones, a
 
 ### Item prices (`/sz price`, `/sz value`, **V**)
 
-- **On tooltips**: bazaar buy and sell price, or the lowest BIN for auction items, and what your whole stack is worth. NPC price is there too if you turn it on. Turn each part on or off in `/sz` → Tools.
+- **On tooltips**: bazaar buy and sell price, or the lowest BIN for auction items, and what your whole stack is worth. NPC price is there too if you turn it on. Turn each part on or off in `/sz` → Items.
 - **V in a menu**: open a chest, backpack, Ender Chest page or storage and press **V**. Skyzen says what everything in it is worth and lists the top items. Your own inventory rows aren't counted. Change the key in Options > Controls > Key Binds > Skyzen.
 - **`/sz price <item>`**: bazaar buy, sell offer and instant sell (and a sack-full), lowest BIN and NPC price. Part of the name is enough: `/sz price hype`, `/sz price e diamond`.
 - **`/sz value`**: what your inventory (and armor) is worth, with the top items.
@@ -428,7 +463,7 @@ A title, your alert sound and the second-screen page for: **bazaar order filled*
 ### Waypoints (`/sz wp`)
 
 - Coordinates in party, guild or co-op chat become a waypoint: `x: 12, y: 70, z: -40` (what most mods send) or three plain numbers. Turn off **Only party, guild, co-op** to also take `x: y: z:` from all chat. Any words with the coordinates become its name.
-- Each one gets a beam of light (within 30 blocks, where Minecraft draws particles) and a line in the Waypoints box with an arrow, distance, height and age. They disappear when you get there and after 3 minutes (you can change both). Changing server or island clears them.
+- Each one gets a box, a beam of light and its distance, through walls, and a line in the Waypoints box with an arrow, distance, height and age. They disappear when you get there and after 3 minutes (you can change both). Changing server or island clears them.
 - `/sz wp add [name]` marks where you're standing, `/sz wp share [note]` sends your coordinates to party chat (or bind **Share my position with party** in Key Binds), `/sz wp remove <n>`, `/sz wp clear`.
 
 ### Dungeon splits (`/sz dungeon`)
@@ -437,7 +472,7 @@ Times your run from Mort's first line: **Blood open**, **Blood clear**, **Boss**
 
 ### Pet box, calculator and session
 
-- **Pet box** (`/sz` → Tools): your current pet and level, from Autopet and summon messages, with XP when the tab list's Pet widget is on (`/widget`).
+- **Pet box** (`/sz` → Skills): your current pet and level, from Autopet and summon messages, with XP when the tab list's Pet widget is on (`/widget`).
 - **`/sz calc 64*1.2m + 500k`**: + - * / ^ ( ) and %, with k, m and b. `x` works for times.
 - **`/sz session`**: how long you've played, profit, slayer bosses, Zealots, dungeon runs, what you're training and how much spam was hidden.
 
@@ -457,7 +492,7 @@ When a dragon you helped kill goes down (you placed an eye or did damage), a rou
 
 - It finds your drop from the items Hypixel drops for you after the kill: their SkyBlock ID says what they are, and the name tag floating right over an item names it when it has no ID. A name tag on its own (another player's Ender Dragon pet walking past, an NPC) never counts. It also watches what you pick up.
 - **Every drop has its own slot:** the four armour pieces, the Aspect of the Dragons, the Ender Dragon pet, Dragon Claw, Dragon Horn, Dragon Scale, Pearlescent Dye, the Travel Scroll to Dragon's Nest, and fragments in between. A drop that isn't any of those lands on one of the rare drops' slots, and that slot shows the real item and its name.
-- If nothing turns up it lands on Fragments (after about 6 seconds when your weight is low, 15 otherwise). If your drop turns up later, or you pick it up within a minute, the wheel spins again and lands on it ("FOUND IT!").
+- Loot takes 10 to 30 seconds to turn up. Until it does, the wheel waits small and slow in the bottom right corner. It lands on Fragments when only fragments have turned up; if your real drop comes later it glides round to it ("ACTUALLY..."). If nothing turns up within about a minute it goes away.
 - **Icons look like they do in game.** The helmet is the dragon's own head, the chestplate, leggings and boots are the leather in that dragon's colours, the pet is the Ender Dragon pet head, and with Hypixel's resource pack loaded (it is on the server) the Aspect of the Dragons and the fragments use Hypixel's own models. The claw, horn and scale use Hypixel's reforge stone models (a bone, goat horn and phantom membrane if Hypixel's pack isn't loaded), the dye is its head and the scroll is a map. The slot it lands on and the result card show the actual item Hypixel dropped for you when it's seen. Texture packs that retexture SkyBlock items by ID (FurfSky and the like) still apply.
 - The wheel is just for show: Hypixel has already decided your drop when the dragon dies.
 - Settings in `/sz` → Gambling: **Dragon loot wheel** on/off, **Wheel ticking**, **Wheel position** (middle, top, left, right), **Wheel size**, and **Spin** for a test. `/sz wheel` (or `/sz wheel superior`) spins a test wheel too.
@@ -566,7 +601,7 @@ Shows how many coins you're making for each skill, and overall.
 - The web link listens on `127.0.0.1:47827` only, so other computers can't reach it.
 - It only ever runs `/viewauction <id>` or `/bz <item>`. Anything else the page sends is refused.
 - The Stonks tracker reads the Stock of Stonks price from Hypixel's public API every few minutes while it's in use. With the round-ending warning on, it also checks the mayor every 30 minutes.
-- The trackers only read: your tab list, sidebar, chat, inventory and the name tags around you. For prices (tooltips, trackers, menu values) Skyzen downloads Hypixel's bazaar and item list and the lowest-BIN price list Skyblocker uses (hysky.de) every few minutes. Turn off **Prices on items** in `/sz` → Tools and it only downloads while a tracker needs prices. Nothing about you is sent to either.
+- The trackers only read: your tab list, sidebar, chat, inventory and the name tags around you. For prices (tooltips, trackers, menu values) Skyzen downloads Hypixel's bazaar and item list and the lowest-BIN price list Skyblocker uses (hysky.de) every few minutes. With **Update notes** on it asks GitHub for Skyzen's newest version every 6 hours. Turn off **Prices on items** in `/sz` → Items and it only downloads while a tracker needs prices. Nothing about you is sent to either.
 - Muting a sound and playing your own are client-side only.
 - The only things Skyzen ever types for you are party chat lines you asked for (sinker count, `/sz wp share`, and the slayer kill time if you turn that on). The chat cleaner only hides lines on your screen.
 - The slot colours, slam zone outlines and drop guard only change what's drawn on your screen or stop your own key press; nothing extra is sent to the server.
@@ -575,6 +610,7 @@ Shows how many coins you're making for each skill, and overall.
 ## Troubleshooting
 
 - **Build says it needs Java 25**: install Temurin 25 and open a new command window. If you have older Java too, type `set JAVA_HOME=C:\Program Files\Eclipse Adoptium\jdk-25...` (your folder name) before building.
+- **A feature does nothing**: type `/sz check` on SkyBlock. It lists what Skyzen can read; a red cross is the reason. Check the version in it is the one you just installed.
 - **Game crashes on start**: Fabric API for 26.2 is missing, or the profile isn't Fabric 26.2.
 - **The page says Game not connected**: newer Chrome and Edge ask to "access other apps and services on this device". Allow it, or use `/sz app`.
 - **Zealot box says "Turn on Bestiary or Pity in /widget"**: Hypixel only puts those numbers in the tab list if the widget is on. Type `/widget` and turn on Bestiary and Pity.
@@ -587,4 +623,4 @@ Shows how many coins you're making for each skill, and overall.
 
 ## Credits
 
-Built from the official Fabric example mod for 26.2 (CC0). Fish-bite detection follows the same "!!!" marker that Skyblocker uses, Bestiary, Pity and Skills tab lines and the skill XP action bar follow the formats SkyHanni reads, skill XP tables come from the NEU repo, and the sea creature spawn messages and rarities come from Skyblocker's list (github.com/SkyblockerMod/Skyblocker). Chat filter patterns, slayer, dungeon split and pet message texts follow Skyblocker's and SkyHanni's. RNG meter XP requirements come from the NEU repo (constants/rngscore.json), the RNG meter menu format from NEU, the 3× meter boost from the Hypixel wiki, route import formats from Skyblocker, the dragon item skins and colours from the NotEnoughUpdates item repo, the built-in foraging routes from M2AT, scripttkittyy and Kassumi_ (via waypointermod.com), the Kuudra slam floor colours, supply positions, safe spots and Elle's lines from Skyblocker's Kuudra helpers, the "moving or facing" rule from the Hypixel wiki, and the tentacle's build and 20-block reach from Phantom Addons' measurements. Goldor terminal and lever positions and the class plan are the M7 Guides community's (via Stella's terms.json); the Storm and Goldor timings (PY 55 ticks, pad 20, lightning 520, Goldor 60, terminals 64) and counting server ticks from ping packets follow Odin (BSD 3-Clause). Data comes from Hypixel's public API, NotEnoughUpdates and SkyShards (MIT). MIT licence, see `LICENSE`.
+Built from the official Fabric example mod for 26.2 (CC0). Fish-bite detection follows the same "!!!" marker that Skyblocker uses, Bestiary, Pity and Skills tab lines and the skill XP action bar follow the formats SkyHanni reads, skill XP tables come from the NEU repo, and the sea creature spawn messages and rarities come from Skyblocker's list (github.com/SkyblockerMod/Skyblocker). Chat filter patterns, slayer, dungeon split and pet message texts follow Skyblocker's and SkyHanni's. RNG meter XP requirements come from the NEU repo (constants/rngscore.json), the RNG meter menu format from NEU, the 3× meter boost from the Hypixel wiki, route import formats from Skyblocker, the dragon item skins and colours from the NotEnoughUpdates item repo, the built-in foraging routes from M2AT, scripttkittyy and Kassumi_ (via waypointermod.com), the Kuudra slam floor colours, supply positions, safe spots and Elle's lines from Skyblocker's Kuudra helpers, the "moving or facing" rule from the Hypixel wiki, the tentacle's build and 20-block reach from Phantom Addons' measurements, the pile positions and build signs from Odin (BSD 3-Clause) and LinusAddons (MIT), and reading Kuudra's health in the lair from IQ (Apache-2.0). Goldor terminal and lever positions and the class plan are the M7 Guides community's (via Stella's terms.json); the Storm and Goldor timings (PY 55 ticks, pad 20, lightning 520, Goldor 60, terminals 64) and counting server ticks from ping packets follow Odin (BSD 3-Clause). Data comes from Hypixel's public API, NotEnoughUpdates and SkyShards (MIT). MIT licence, see `LICENSE`.

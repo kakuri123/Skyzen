@@ -4,7 +4,6 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 
@@ -62,11 +61,11 @@ public final class Catches {
 	static volatile String titleSub = "";
 	static volatile int titleColor = 0xFFFFAA00;
 
-	private static final Pattern DROP = Pattern.compile("^(?!.*:)([A-Z][A-Z ]*?) DROP!\\s+(.+?)\\s*$");
 	private static final Pattern TROPHY = Pattern.compile("TROPHY FISH! You caught (?:an? )?(.+?) (BRONZE|SILVER|GOLD|DIAMOND)!?\\s*$");
+	/** The newer wording: "TROPHY FISH! You caught your 3rd SILVER Volcanic Stonefish!" */
+	private static final Pattern TROPHY_NTH = Pattern.compile("TROPHY FISH! You caught your \\S+ (BRONZE|SILVER|GOLD|DIAMOND) (.+?)[.!]?\\s*$");
 	private static final Pattern TREASURE = Pattern.compile("^(GREAT|OUTSTANDING) CATCH! You (?:caught|found) (.+?)[.!]?\\s*$");
 	private static final Pattern DOUBLE_HOOK = Pattern.compile("Double Hook!(?: Woot woot!)?");
-	private static final Pattern MAGIC_FIND = Pattern.compile("\\s*\\(\\+[\\d,]+%?\\s*\\S*\\s*(?:Magic Find)?\\)\\s*$");
 
 	private Catches() {
 	}
@@ -111,7 +110,7 @@ public final class Catches {
 	public static boolean onChat(Component message, boolean overlay) {
 		if (overlay || message == null) return true;
 		try {
-			handle(ChatFormatting.stripFormatting(message.getString()).replace(' ', ' ').trim());
+			handle(message, Glyphs.clean(message.getString()).trim());
 		} catch (Exception e) {
 			SkyzenClient.LOGGER.debug("[Skyzen] Catch check failed", e);
 		}
@@ -119,6 +118,10 @@ public final class Catches {
 	}
 
 	static void handle(String msg) {
+		handle(null, msg);
+	}
+
+	private static void handle(Component message, String msg) {
 		if (msg.isEmpty()) return;
 		Config c = Config.get();
 		long now = System.currentTimeMillis();
@@ -140,12 +143,14 @@ public final class Catches {
 				alert("creature", cr.name() + (now - doubleHookAt < 3000 ? " ×2" : ""), RARITIES[cr.rarity()] + " sea creature" + (cr.area().isEmpty() ? "" : " · " + cr.area()), cr.rarity());
 			return;
 		}
-		Matcher m = TROPHY.matcher(msg);
-		if (m.find()) {
+		Matcher m = TROPHY.matcher(msg), nth = TROPHY_NTH.matcher(msg);
+		boolean isNth = nth.find();
+		if (isNth || m.find()) {
 			lastFishingAt = now;
-			int tier = indexOf(TROPHY_TIERS, m.group(2));
+			String fish = isNth ? nth.group(2) : m.group(1), tierName = isNth ? nth.group(1) : m.group(2);
+			int tier = indexOf(TROPHY_TIERS, tierName);
 			int min = switch (Math.floorMod(c.trophyFish, 4)) { case 1 -> 3; case 2 -> 2; case 3 -> 1; default -> 99; };
-			if (tier >= min) alert("trophy", m.group(1) + " " + m.group(2), "Trophy fish", tier == 3 ? 5 : tier == 2 ? 4 : 2);
+			if (tier >= min) alert("trophy", fish + " " + tierName, "Trophy fish", tier == 3 ? 5 : tier == 2 ? 4 : 2);
 			return;
 		}
 		m = TREASURE.matcher(msg);
@@ -154,19 +159,27 @@ public final class Catches {
 			if (c.bigTreasure) alert("treasure", m.group(1) + " CATCH!", clip(m.group(2), 48), m.group(1).equals("OUTSTANDING") ? 5 : 4);
 			return;
 		}
-		m = DROP.matcher(msg);
-		if (m.find()) {
-			int mode = Math.floorMod(c.rareDrops, 3);
-			boolean fishing = Fishing.fishingNow || now - lastFishingAt < 5 * 60_000;
-			if (mode == 2 || (mode == 1 && fishing)) {
-				String kind = m.group(1).trim(), item = MAGIC_FIND.matcher(m.group(2)).replaceAll("").trim();
-				int r = item.toUpperCase(Locale.ROOT).startsWith("MYTHIC") ? 5 : item.toUpperCase(Locale.ROOT).startsWith("LEGENDARY") ? 4
-						: kind.contains("CRAZY") || kind.contains("INSANE") || kind.contains("RNGESUS") ? 5 : kind.contains("PET") ? 4 : 3;
-				// a drop card is on its way: it has its own sounds, so only the alert page hears about it
-				if (DropCard.claims(msg)) addEvent("drop", clip(item, 40), kind + " DROP!", r);
-				else alert("drop", clip(item, 40), kind + " DROP!", r);
-			}
-		}
+		Drops.Drop d = Drops.parse(msg);
+		if (d == null) return;
+		int mode = Math.floorMod(c.rareDrops, 3);
+		boolean fishing = Fishing.fishingNow || now - lastFishingAt < 5 * 60_000;
+		if (mode == 0 || (mode == 1 && !fishing)) return;
+		int rarity = Drops.rarity(message, d);
+		Trackers.whenPriced(() -> {
+			if (System.currentTimeMillis() - now > 30_000) return;   // prices took too long: old news
+			drop(d, rarity);
+		});
+	}
+
+	/** A drop, once it can be priced: only the ones that are really worth something make a fuss. */
+	private static void drop(Drops.Drop d, int rarity) {
+		if (!Drops.rare(d, rarity, Drops.MIN[Math.floorMod(Config.get().rareDropMin, Drops.MIN.length)])) return;
+		double v = Drops.value(d, rarity);
+		String title = clip((d.count() > 1 ? d.count() + "x " : "") + d.name(), 40), detail = d.kind() + " DROP!" + (v > 0 ? " · " + Flips.coins(v) : "");
+		int r = Math.max(rarity, d.big() ? 5 : 3);
+		// a drop card is on its way: it has its own sounds, so only the alert page hears about it
+		if (DropCard.claims(d, rarity)) addEvent("drop", title, detail, r);
+		else alert("drop", title, detail, r);
 	}
 
 	/** Adds an alert to the list the alert page reads. Also used by the Stonks warning. */

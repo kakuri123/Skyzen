@@ -6,7 +6,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.Container;
 import net.minecraft.world.inventory.ChestMenu;
@@ -21,7 +20,6 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Random;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -33,7 +31,6 @@ import java.util.regex.Pattern;
 public final class Chests {
 	private static final Pattern PROFILE = Pattern.compile("^\\s*Profile: (\\S+)");
 	static final String[] ARROWS = {"↑", "↗", "→", "↘", "↓", "↙", "←", "↖"};
-	private static final Random RNG = new Random();
 
 	/** The chest whose menu is open: where it is (and its other half), and what's in it right now. */
 	private static BlockPos open, open2;
@@ -83,7 +80,7 @@ public final class Chests {
 			lookedForChest = openIsChest = false;
 			open = open2 = null;
 		}
-		if (++ticks % 2 == 0) highlight(mc);
+		highlight(mc);
 	}
 
 	/** The chest block you were looking at when the menu opened. */
@@ -244,26 +241,9 @@ public final class Chests {
 		double x0 = Math.min(best.x, best.paired ? best.x2 : best.x), z0 = Math.min(best.z, best.paired ? best.z2 : best.z);
 		double x1 = Math.max(best.x, best.paired ? best.x2 : best.x) + 1, z1 = Math.max(best.z, best.paired ? best.z2 : best.z) + 1;
 		double y0 = best.y, y1 = best.y + 0.9;
-		if (ticks % 6 == 0) mc.level.addParticle(ParticleTypes.END_ROD, (x0 + x1) / 2, y1 + 0.15, (z0 + z1) / 2, 0, 0.11, 0);
-		for (int i = 0; i < 2; i++) {   // a random point on one of the box's 12 edges
-			double t = RNG.nextDouble();
-			int edge = RNG.nextInt(12);
-			double x, y, z;
-			if (edge < 4) {
-				x = x0 + (x1 - x0) * t;
-				y = (edge & 1) == 0 ? y0 : y1;
-				z = (edge & 2) == 0 ? z0 : z1;
-			} else if (edge < 8) {
-				x = (edge & 1) == 0 ? x0 : x1;
-				y = y0 + (y1 - y0) * t;
-				z = (edge & 2) == 0 ? z0 : z1;
-			} else {
-				x = (edge & 1) == 0 ? x0 : x1;
-				y = (edge & 2) == 0 ? y0 : y1;
-				z = z0 + (z1 - z0) * t;
-			}
-			mc.level.addParticle(ParticleTypes.WAX_ON, x, y, z, 0, 0, 0);
-		}
+		Marks.box(x0, y0, z0, x1, y1, z1, 0xFFAA00, 3f, true);
+		if (dist > 5) Marks.beam((x0 + x1) / 2, y1, (z0 + z1) / 2, 30, 0xFFAA00);
+		Marks.label(Flips.coins(bestValue) + " · " + Math.round(dist) + "m", (x0 + x1) / 2, y1 + 1.3, (z0 + z1) / 2, 0xFFAA00);
 	}
 
 	private static double sq(double v) {

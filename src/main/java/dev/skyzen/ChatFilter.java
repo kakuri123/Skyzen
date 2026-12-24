@@ -77,7 +77,7 @@ public final class ChatFilter {
 	public static boolean onChat(Component message, boolean overlay) {
 		if (overlay || message == null) return true;
 		try {
-			String clean = ChatFormatting.stripFormatting(message.getString());
+			String clean = Glyphs.clean(message.getString());
 			if (clean == null) return true;
 			clean = clean.replace(' ', ' ').strip();
 			if (clean.isEmpty() || clean.startsWith("[SZ]")) return true;

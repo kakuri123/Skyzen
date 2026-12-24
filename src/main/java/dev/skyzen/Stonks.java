@@ -488,7 +488,7 @@ public final class Stonks {
 	record Line(String text, int color) {
 	}
 
-	static final int GOLD = 0xFFFFAA00, WHITE = 0xFFFFFFFF, GRAY = 0xFFAAAAAA, GREEN = 0xFF55FF55, RED = 0xFFFF5555, AQUA = 0xFF55FFFF;
+	static final int GOLD = 0xFFFFAA00, WHITE = 0xFFFFFFFF, GRAY = 0xFFAAAAAA, GREEN = 0xFF55FF55, RED = 0xFFFF5555, AQUA = 0xFF55FFFF, PINK = 0xFFFF77FF;
 
 	/** True when the HUD box has something worth showing. */
 	static boolean active() {
@@ -653,7 +653,7 @@ public final class Stonks {
 	// ---------- helpers ----------
 
 	static String clean(String s) {
-		return s == null ? "" : s.replaceAll("§.", "").replace(' ', ' ').trim();
+		return s == null ? "" : Glyphs.clean(s.replaceAll("§.", "")).trim();
 	}
 
 	private static int parseInt(String s) {

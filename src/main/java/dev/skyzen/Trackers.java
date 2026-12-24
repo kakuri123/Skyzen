@@ -1,6 +1,5 @@
 package dev.skyzen;
 
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 
@@ -59,6 +58,7 @@ public final class Trackers {
 		Ticks.clientTick();
 		Goldor.tick(mc);
 		Bedtime.tick(mc);
+		Updates.tick(mc);
 	}
 
 	/** Runs r now if prices have loaded, otherwise as soon as they do. */
@@ -80,7 +80,7 @@ public final class Trackers {
 		if (overlay) {
 			// the action bar: "+6.3 Foraging (24/750)" skill XP
 			try {
-				String bar = ChatFormatting.stripFormatting(message.getString());
+				String bar = Glyphs.clean(message.getString());
 				Skills.onActionBar(bar);
 				Notify.onActionBar(bar);
 				DeathRecap.onActionBar(bar);
@@ -90,7 +90,7 @@ public final class Trackers {
 			return true;
 		}
 		try {
-			String clean = ChatFormatting.stripFormatting(message.getString());
+			String clean = Glyphs.clean(message.getString());
 			if (clean == null) return true;
 			clean = clean.replace(' ', ' ');
 			if (clean.startsWith("[Sacks]")) {

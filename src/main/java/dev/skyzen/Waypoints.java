@@ -3,12 +3,10 @@ package dev.skyzen;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Random;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -43,7 +41,6 @@ public final class Waypoints {
 	static final Pattern CHANNEL = Pattern.compile("^(Party|Guild|Co-op|Officer) > (.+?): (.*)$");
 	/** All chat: "[300] ♲ [MVP+] Bob: hi" or "Bob: hi". */
 	static final Pattern PUBLIC = Pattern.compile("^((?:\\[[^]]*] )*(?:\\S )?(?:\\[[^]]*] )?[A-Za-z0-9_]{2,16}): (.*)$");
-	private static final Random RNG = new Random();
 
 	static final List<Point> points = new ArrayList<>();
 	private static Object world;
@@ -128,12 +125,10 @@ public final class Waypoints {
 		if (!c.wpBeam) return;
 		for (Point p : points) {
 			double d = dist(mc, p);
-			if (d > 30) continue;   // Minecraft doesn't draw particles further away than that
-			if (ticks % 3 == 0) mc.level.addParticle(ParticleTypes.END_ROD, p.x + 0.5, p.y + 1.2, p.z + 0.5, 0, 0.18, 0);
-			if (ticks % 2 == 0) {
-				double a = RNG.nextDouble() * Math.PI * 2;
-				mc.level.addParticle(ParticleTypes.WAX_ON, p.x + 0.5 + Math.cos(a) * 0.6, p.y + 0.2, p.z + 0.5 + Math.sin(a) * 0.6, 0, 0, 0);
-			}
+			if (d > 400) continue;
+			Marks.block(p.x, p.y, p.z, 0x55FFFF, true);
+			if (d > 6) Marks.beam(p.x + 0.5, p.y + 1, p.z + 0.5, 60, 0x55FFFF);
+			Marks.label(p.name + " " + Math.round(d) + "m", p.x + 0.5, p.y + 2.4, p.z + 0.5, 0xFFFFFF);
 		}
 	}
 

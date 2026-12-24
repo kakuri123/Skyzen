@@ -4,8 +4,6 @@ import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.level.block.Block;
@@ -25,13 +23,15 @@ import java.util.regex.Pattern;
 
 /**
  * Kuudra. Before a tentacle slams down Hypixel lights up the floor it will hit in coloured terracotta (the "highlighted
- * area"). Skyzen finds that floor around you, outlines it with particles, warns you the moment you're standing in it and
+ * area"). Skyzen finds that floor around you, outlines it, warns you the moment you're standing in it and
  * points to the nearest floor that's out of reach. Also times every phase of the run against your best for that tier.
  * Chat lines are Hypixel's, as Skyblocker and the Kuudra split mods match them.
  */
 public final class Kuudra {
 	static final Pattern TIER = Pattern.compile("Kuudra's Hollow \\(T(\\d)\\)");
 	static final String[] TIER_NAMES = {"", "Basic", "Hot", "Burning", "Fiery", "Infernal"};
+	/** "Bob entered Kuudra's Hollow, Infernal Tier!", sent inside a block of dashes. */
+	static final Pattern ENTERED = Pattern.compile("entered Kuudra's Hollow, (Basic|Hot|Burning|Fiery|Infernal) Tier!");
 	static final Pattern START = Pattern.compile("^\\[NPC] Elle: Okay adventurers, I will go and fish up Kuudra!$");
 	static final Pattern SUPPLIES_DONE = Pattern.compile("^\\[NPC] Elle: OMG! Great work collecting my supplies!$");
 	static final Pattern BUILT = Pattern.compile("^\\[NPC] Elle: Phew! The Ballista is finally ready! It should be strong enough to tank Kuudra's blows now!$");
@@ -55,6 +55,10 @@ public final class Kuudra {
 	static final Map<String, Long> splits = new LinkedHashMap<>();
 	static int runs;
 	private static long inKuudraAt;
+	/** The world the last run was in, so leftovers after a run don't start a new one. */
+	private static Object runLevel;
+	/** The run was noticed late (from supplies in the lava, not Elle's line), so its times are too short to be bests. */
+	static boolean late;
 
 	// ---------- danger ----------
 	/** Colour (RGB) of the slam floor under you, 0 when you're clear. */
@@ -89,6 +93,43 @@ public final class Kuudra {
 		return inKuudraAt < startAt - 60_000 || now - inKuudraAt < 30_000;
 	}
 
+	/** The phase the run is in ("Supplies", "Build"...), empty when no run is on. */
+	static String phaseName() {
+		if (startAt == 0 || endAt > 0) return "";
+		List<String> o = order();
+		int last = -1;
+		for (int i = 0; i < o.size(); i++) if (splits.containsKey(o.get(i))) last = i;
+		return o.get(Math.min(last + 1, o.size() - 1));
+	}
+
+	private static void begin(long now) {
+		startAt = now;
+		late = false;
+		endAt = 0;
+		won = false;
+		supplies = 0;
+		splits.clear();
+		runLevel = Minecraft.getInstance().level;
+		KuudraSupplies.newRun();
+		Matcher m = TIER.matcher(Hypixel.subArea);
+		if (m.find()) tier = Integer.parseInt(m.group(1));
+	}
+
+	/**
+	 * What the world shows, in case another mod swallowed Elle's lines: supplies floating in the lava mean a run is on, and
+	 * building signs on the piles mean every supply is in.
+	 */
+	static void seen(Minecraft mc, boolean crates, boolean building) {
+		long now = now();
+		if (crates && (startAt == 0 || endAt > 0) && runLevel != mc.level && TIER.matcher(Hypixel.subArea).find()) {
+			begin(now);
+			late = true;
+		}
+		if (!running()) return;
+		supplies = Math.max(supplies, KuudraSupplies.pilesDone());
+		if (building && now - startAt > 5000) split("Supplies", now);
+	}
+
 	static List<String> order() {
 		if (tier == 5) return List.of("Supplies", "Build", "Stun", "DPS", "Skip", "Lair");
 		if (tier == 1) return List.of("Supplies", "Build", "Fuel", "Kill");
@@ -104,14 +145,16 @@ public final class Kuudra {
 				inKuudraAt = now();
 			}
 		}
-		if (ticks % 4 != 0) return;
 		Config c = Config.get();
-		if (!c.kuudraDanger || mc.player == null || mc.level == null || !inKuudra()) {
+		if (!c.kuudraDanger || mc.player == null || mc.level == null || !inKuudra() || endAt > 0) {   // a finished run has no more slams
 			if (!danger.isEmpty() || standing != 0) clearDanger();
 			return;
 		}
-		scan(mc);
-		showDanger(mc, c);
+		if (ticks % 4 == 0) {
+			scan(mc);
+			warn(mc, c);
+		}
+		draw(mc, c);
 	}
 
 	private static void clearDanger() {
@@ -203,38 +246,47 @@ public final class Kuudra {
 		return Math.sqrt(dx * dx + dz * dz);
 	}
 
-	/** Outline particles, the MOVE! warning and a marker on the safe spot. */
-	private static void showDanger(Minecraft mc, Config c) {
-		if (c.kuudraOutline && !danger.isEmpty()) {
-			// only the edge of each zone (blocks with a non-slam neighbour), nearest first, so the outline stays readable
-			List<BlockPos> edge = new ArrayList<>();
-			for (BlockPos p : danger.keySet()) {
-				boolean inner = true;
-				for (int[] o : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
-					boolean found = false;
-					for (BlockPos q : neighbours(p, o[0], o[1])) if (danger.containsKey(q)) found = true;
-					if (!found) inner = false;
-				}
-				if (!inner) edge.add(p);
-			}
-			double px = mc.player.getX(), pz = mc.player.getZ();
-			edge.sort((a, b) -> Double.compare(flat(a, px, pz), flat(b, px, pz)));
-			for (BlockPos p : edge.subList(0, Math.min(140, edge.size()))) {
-				int rgb = DANGER_RGB[danger.get(p)];
-				mc.level.addParticle(new DustParticleOptions(rgb, 1.4f), p.getX() + 0.5, p.getY() + 1.15, p.getZ() + 0.5, 0, 0, 0);
-			}
-		}
+	/** The MOVE! warning, with the way to the nearest safe floor. */
+	private static void warn(Minecraft mc, Config c) {
 		boolean in = standing != 0;
 		if (in) {
 			String where = safe == null ? "no clear floor close by" : "safe " + arrow(mc, safe) + " " + Math.max(1, Math.round(flat(safe, mc.player.getX(), mc.player.getZ()))) + "m";
-			if (c.kuudraTitle) Catches.showTitle("MOVE!", "Tentacle slam zone · " + where, 0xFF000000 | standing, 700);
+			if (c.kuudraTitle) Catches.showTitle("MOVE!", "Tentacle slam zone · " + where, DropCard.mix(0xFF000000 | standing, 0xFFFFFFFF, 0.35f), 700);
 			if (!wasStanding && c.kuudraSound && c.notifySound >= 0) mc.execute(() -> Fishing.playAlert(c.notifySound));
 		} else if (wasStanding) dodges++;
 		wasStanding = in;
-		if (safe != null && (in || (nearestDanger >= 0 && nearestDanger < 3))) {
-			for (int i = 0; i < 3; i++)
-				mc.level.addParticle(ParticleTypes.HAPPY_VILLAGER, safe.getX() + 0.2 + i * 0.3, safe.getY() + 1.2, safe.getZ() + 0.5, 0, 0.05, 0);
+	}
+
+	/** The slam floor filled in its own colour with a bright edge, and the safe spot marked green. */
+	private static void draw(Minecraft mc, Config c) {
+		if (c.kuudraOutline) {
+			for (Map.Entry<BlockPos, Integer> e : danger.entrySet()) {
+				BlockPos p = e.getKey();
+				int rgb = DANGER_RGB[e.getValue()];
+				double x = p.getX(), y = p.getY() + 1.02, z = p.getZ();
+				// fill a whole row along x as one slab, from its first block
+				if (!e.getValue().equals(danger.get(p.west()))) {
+					BlockPos end = p;
+					while (e.getValue().equals(danger.get(end.east()))) end = end.east();
+					Marks.slab(x, y, z, end.getX() + 1, z + 1, rgb);
+				}
+				int line = Marks.alpha(rgb, 0xFF);
+				if (edge(p, -1, 0)) Marks.line(x, y, z, x, y, z + 1, line, 4f, true);
+				if (edge(p, 1, 0)) Marks.line(x + 1, y, z, x + 1, y, z + 1, line, 4f, true);
+				if (edge(p, 0, -1)) Marks.line(x, y, z, x + 1, y, z, line, 4f, true);
+				if (edge(p, 0, 1)) Marks.line(x, y, z + 1, x + 1, y, z + 1, line, 4f, true);
+			}
 		}
+		if (safe != null && (standing != 0 || (nearestDanger >= 0 && nearestDanger < 3))) {
+			Marks.box(safe.getX(), safe.getY() + 1.02, safe.getZ(), safe.getX() + 1, safe.getY() + 1.2, safe.getZ() + 1, KuudraSupplies.CLEAR_RGB, 4f, true);
+			Marks.label("SAFE", safe.getX() + 0.5, safe.getY() + 2.4, safe.getZ() + 0.5, KuudraSupplies.CLEAR_RGB);
+		}
+	}
+
+	/** This side of a slam block has no more slam floor next to it. */
+	private static boolean edge(BlockPos p, int ox, int oz) {
+		for (BlockPos q : neighbours(p, ox, oz)) if (danger.containsKey(q)) return false;
+		return true;
 	}
 
 	/** The same column one block over, at the same height or one up or down (floors aren't always flat). */
@@ -255,16 +307,14 @@ public final class Kuudra {
 	static void onChat(String clean) {
 		String t = clean.strip();
 		long now = now();
+		Matcher en = ENTERED.matcher(t);
+		if (en.find()) {
+			tier = List.of(TIER_NAMES).indexOf(en.group(1));
+			return;
+		}
 		if (START.matcher(t).matches()) {
-			if (startAt == 0 || endAt > 0 || now - startAt > 5000) {
-				startAt = now;
-				endAt = 0;
-				won = false;
-				supplies = 0;
-				splits.clear();
-				Matcher m = TIER.matcher(Hypixel.subArea);
-				if (m.find()) tier = Integer.parseInt(m.group(1));
-			}
+			// a run found from the supplies a moment ago is this same one
+			if (startAt == 0 || endAt > 0 || now - startAt > 5000) begin(now);
 			return;
 		}
 		if (startAt == 0 || endAt > 0) return;
@@ -311,7 +361,7 @@ public final class Kuudra {
 		Config c = Config.get();
 		String key = "T" + (tier == 0 ? "?" : tier);
 		Long oldPb = c.kuudraPbs.get(key + "|Total");
-		if (success) {
+		if (success && tier > 0 && !late) {
 			for (String p : o) {
 				Long d = duration(p);
 				if (d == null) continue;
@@ -323,10 +373,12 @@ public final class Kuudra {
 		}
 		if (!c.kuudraChat) return;
 		MutableComponent line = Component.literal("[SZ] ").withStyle(ChatFormatting.GOLD)
-				.append(Component.literal("Kuudra " + key + (success ? " done in " : " failed after ")).withStyle(ChatFormatting.YELLOW))
+				.append(Component.literal("Kuudra" + (tier > 0 ? " " + TIER_NAMES[tier] : "") + (success ? " done in " : " failed after ")).withStyle(ChatFormatting.YELLOW))
 				.append(Component.literal(Dungeons.clock(total)).withStyle(ChatFormatting.AQUA));
 		if (success) {
-			if (oldPb == null) line.append(Component.literal(" · first timed run").withStyle(ChatFormatting.GRAY));
+			if (late) line.append(Component.literal(" · timed from the first supply, so no best saved").withStyle(ChatFormatting.GRAY));
+			else if (tier == 0) line.append(Component.literal(" · tier not seen, so no best saved").withStyle(ChatFormatting.GRAY));
+			else if (oldPb == null) line.append(Component.literal(" · first timed run").withStyle(ChatFormatting.GRAY));
 			else if (total < oldPb) line.append(Component.literal(" · NEW PB! (was " + Dungeons.clock(oldPb) + ")").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
 			else line.append(Component.literal(" · PB " + Dungeons.clock(oldPb)).withStyle(ChatFormatting.GRAY));
 		}
@@ -377,11 +429,11 @@ public final class Kuudra {
 					out.add(new Stonks.Line(p + "  …" + Dungeons.clock(now - startAt - last) + (pb != null ? "  PB " + Dungeons.clock(pb) : ""), Stonks.GRAY));
 				}
 			}
-			if (endAt == 0 && supplies >= 0 && !splits.containsKey("Supplies"))
-				out.add(new Stonks.Line("Supplies " + supplies + "/" + suppliesOf, Stonks.AQUA));
+			if (phaseName().equals("Supplies") && supplies >= 0)
+				out.add(new Stonks.Line("Delivered " + supplies + "/" + suppliesOf, Stonks.AQUA));
 			out.addAll(KuudraSupplies.hudLines());
 		}
-		if (c.kuudraDanger && inKuudra()) out.add(dangerLine());
+		if (c.kuudraDanger && inKuudra() && endAt == 0) out.add(dangerLine());
 		return out;
 	}
 
@@ -393,6 +445,16 @@ public final class Kuudra {
 		}
 		if (nearestDanger >= 0) return new Stonks.Line("Slam zone " + Math.round(nearestDanger) + "m away", nearestDanger < 3 ? Stonks.GOLD : Stonks.GRAY);
 		return new Stonks.Line("Floor clear", Stonks.GREEN);
+	}
+
+	/** One line for the settings and /sz check. */
+	static String status() {
+		if (!inKuudra()) return "not in Kuudra";
+		String t = tier > 0 ? TIER_NAMES[tier] : "tier unknown";
+		if (!running()) return t + " · waiting for Elle";
+		String p = phaseName();
+		return t + " · " + p.toLowerCase(Locale.ROOT) + (p.equals("Supplies") ? " " + supplies + "/" + suppliesOf + " · " + KuudraSupplies.supplyList.size() + " in the lava" : "")
+				+ (KuudraSupplies.boss != null ? " · boss " + KuudraSupplies.bossHealth() : "");
 	}
 
 	static String text() {

@@ -331,7 +331,7 @@ public final class Goldor {
 			List<String> names = new ArrayList<>();
 			for (ArmorStand a : mc.level.getEntitiesOfClass(ArmorStand.class, box)) {
 				if (Routes.isMarker(a.getId())) continue;
-				String n = ChatFormatting.stripFormatting(a.getName().getString());
+				String n = Glyphs.clean(a.getName().getString());
 				if (n == null || n.isBlank() || n.equals("Armor Stand")) continue;
 				names.add(n);
 			}
@@ -447,7 +447,7 @@ public final class Goldor {
 
 	private static void watchTerminalScreen(Minecraft mc) {
 		String title = null;
-		if (mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> s) title = ChatFormatting.stripFormatting(s.getTitle().getString());
+		if (mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> s) title = Glyphs.clean(s.getTitle().getString());
 		screenTitle(title, System.currentTimeMillis());
 	}
 

@@ -219,6 +219,8 @@ public final class Config {
 	public int rareCreatures = 2;
 	/** Index into Catches.DROP_CHOICES (1 = while fishing). */
 	public int rareDrops = 1;
+	/** Index into Drops.MIN_CHOICES: what a drop must be worth to alert. */
+	public int rareDropMin = 3;
 	/** Index into Catches.TROPHY_CHOICES (1 = Diamond). */
 	public int trophyFish = 1;
 	/** Great and Outstanding treasure catches. */
@@ -456,6 +458,16 @@ public final class Config {
 	public boolean kuudraTitle = true;
 	public boolean kuudraSound = true;
 	public boolean kuudraChat = true;
+	/** 7 once 1.7.0's rebuilt Kuudra helpers have been switched on (some were off because they did nothing). */
+	public int kuudraVersion = 0;
+	/** Boxes and beams on supplies and fuel cells in the lava. */
+	public boolean kuudraSupplies = true;
+	/** The piles still waiting for a supply, and how far each is built. */
+	public boolean kuudraPiles = true;
+	/** Outline Kuudra with his health. */
+	public boolean kuudraBoss = true;
+	/** In the Infernal lair: which way to turn when he comes up somewhere else. */
+	public boolean kuudraDirection = true;
 	/** Supply phase: each tentacle's reach, supplies coloured clear or in reach. */
 	public boolean kuudraTentacles = true;
 	/** STAND STILL / LOOK AWAY while you're picking up a supply a tentacle can reach. */
@@ -469,6 +481,10 @@ public final class Config {
 
 	/** The Crystal Nucleus slot machine for Divan runs. */
 	public boolean slotsEnabled = true;
+
+	/** Say in chat when a newer Skyzen is out, and the last version it said that about. */
+	public boolean updateCheck = true;
+	public String updateSeen = "";
 
 	/** Everything off: no HUD, alerts, colours, glows or chat changes; /sz and the settings still open. */
 	public boolean allOff;
@@ -681,7 +697,12 @@ public final class Config {
 			c.bzOrders.removeIf(o -> o == null || o.name == null || o.price <= 0);
 			for (BzOrder o : c.bzOrders) if (o.id == null) o.id = "";
 			if (c.kuudraPbs == null) c.kuudraPbs = new LinkedHashMap<>();
+			if (c.kuudraVersion < 7) {
+				c.kuudraVersion = 7;
+				c.kuudraDanger = c.kuudraOutline = c.kuudraTitle = c.kuudraSound = c.kuudraChat = c.kuudraTentacles = c.kuudraPickup = c.kuudraSafeSpots = c.kuudraBox.enabled = true;
+			}
 			c.kuudraPbs.values().removeIf(v -> v == null || v <= 0);
+			c.kuudraPbs.keySet().removeIf(k -> k == null || k.startsWith("T?"));   // from when the tier couldn't be read: every tier mixed together
 		}
 		return instance;
 	}

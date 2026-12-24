@@ -15,8 +15,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Random;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
  * Drop cards: a big drop is dealt to you as a trading card. It flies in face down, hovers while it charges up in the
@@ -25,8 +23,6 @@ import java.util.regex.Pattern;
  * number, so your 100th card is No. 0100.
  */
 public final class DropCard {
-	/** "RARE DROP! Summoning Eye (+245% ✯ Magic Find)", "CRAZY RARE DROP! (2x Overflux Capacitor)", "PET DROP! Ender Dragon". */
-	static final Pattern DROP = Pattern.compile("^(?!.*: )((?:[A-Z]+ )*?[A-Z]+) DROP!\\s+\\(?(?:([\\d,]+)x )?([^()]+?)\\)?(?:\\s+\\(\\+([\\d,.]+)%?[^)]*Magic Find!?\\))?\\s*$");
 	static final String[] MIN_CHOICES = {"Off", "Every drop", "250k+", "1M+", "5M+"};
 	static final double[] MIN = {Double.MAX_VALUE, 0, 250_000, 1_000_000, 5_000_000};
 	static final double FOIL = 1_000_000, HOLO = 10_000_000;
@@ -51,28 +47,20 @@ public final class DropCard {
 
 	/** Every chat line: the formatted message (for the item's colour) and its clean text. */
 	static void onChat(Component message, String line) {
-		Matcher m = DROP.matcher(line);
-		if (!m.matches() || mode() == 0) return;
-		String kind = m.group(1).trim(), name = m.group(3).trim();
-		long count = m.group(2) == null ? 1 : Long.parseLong(m.group(2).replace(",", ""));
-		String mf = m.group(4) == null ? "" : "+" + m.group(4) + "%";
-		int rarity = rarityOf(message, name, kind);
+		if (mode() == 0) return;
+		Drops.Drop d = Drops.parse(line);
+		if (d == null) return;
+		int rarity = Drops.rarity(message, d);
 		long seen = System.currentTimeMillis();
 		Trackers.whenPriced(() -> {
 			if (System.currentTimeMillis() - seen > 30_000) return;   // prices took too long: too late for a card
-			deal(kind, name, count, mf, rarity, false);
+			deal(d, rarity, false);
 		});
 	}
 
-	/** True when this chat line is getting a card right now, so the plain rare-drop title can stay out of its way. */
-	static boolean claims(String line) {
-		Matcher m = DROP.matcher(line);
-		if (!m.matches() || mode() == 0) return false;
-		String kind = m.group(1).trim();
-		if (big(kind)) return true;
-		if (!Prices.ready()) return false;
-		long count = m.group(2) == null ? 1 : Long.parseLong(m.group(2).replace(",", ""));
-		return worth(idFor(m.group(3).trim(), kind, 3), count) >= MIN[mode()];
+	/** True when this drop is getting a card, so the plain rare-drop title can stay out of its way. */
+	static boolean claims(Drops.Drop d, int rarity) {
+		return mode() != 0 && Drops.rare(d, rarity, MIN[mode()]);
 	}
 
 	private static int mode() {
@@ -81,19 +69,15 @@ public final class DropCard {
 	}
 
 	static boolean big(String kind) {
-		return kind.contains("CRAZY") || kind.contains("INSANE") || kind.contains("RNGESUS");
+		return Drops.big(kind);
 	}
 
-	private static double worth(String id, long count) {
-		return id.isEmpty() ? 0 : Prices.price(id) * count;
-	}
-
-	/** Makes the card if the drop is worth enough (or is one of the very rare kinds). */
-	static void deal(String kind, String name, long count, String mf, int rarity, boolean test) {
-		if (!test && mode() == 0) return;
-		String id = idFor(name, kind, rarity);
-		double value = worth(id, count);
-		if (!test && value < MIN[mode()] && !big(kind)) return;
+	/** Makes the card if the drop is worth enough (or can't be priced but is one of the very rare kinds). */
+	static void deal(Drops.Drop d, int rarity, boolean test) {
+		if (!test && !claims(d, rarity)) return;
+		String kind = d.kind(), name = d.name(), mf = d.mf(), id = Drops.id(d, rarity);
+		long count = d.count();
+		double value = Math.max(0, Drops.value(d, rarity));
 		Config c = Config.get();
 		int nth = 1;
 		long serial = c.dropCardSerial + 1;
@@ -139,19 +123,7 @@ public final class DropCard {
 	static void test() {
 		String[][] pool = {{"CRAZY RARE", "Overflux Capacitor", "4"}, {"VERY RARE", "Judgement Core", "5"}, {"RARE", "Summoning Eye", "3"}, {"PET", "Ender Dragon", "4"}};
 		String[] p = pool[RNG.nextInt(pool.length)];
-		deal(p[0], p[1], 1, "+" + (120 + RNG.nextInt(200)) + "%", Integer.parseInt(p[2]), true);
-	}
-
-	/** The item's ID: from its name, or the pet's price key for a pet drop. */
-	static String idFor(String name, String kind, int rarity) {
-		String n = name.replaceAll("^[^A-Za-z0-9]+", "").trim();
-		String id = Prices.idForName(n);
-		if (id != null) return id;
-		if (kind.contains("PET")) {
-			String type = n.toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]+", "_").replaceAll("^_|_$", "");
-			return "LVL_1_" + Catches.RARITIES[Math.max(0, Math.min(5, rarity))] + "_" + type;
-		}
-		return "";
+		deal(new Drops.Drop(p[0], p[1], 1, "+" + (120 + RNG.nextInt(200)) + "%"), Integer.parseInt(p[2]), true);
 	}
 
 	/** Rarity from the colour Hypixel gives the item's name, or a guess from the kind of drop. */
@@ -411,7 +383,7 @@ public final class DropCard {
 	}
 
 	private static ItemStack icon(Card k) {
-		if (k.kind().contains("PET") && (k.id().isEmpty() || k.id().startsWith("LVL_"))) {
+		if ((k.kind().contains("PET") || k.name().endsWith(" Pet")) && (k.id().isEmpty() || k.id().startsWith("LVL_"))) {
 			if (k.name().toUpperCase(Locale.ROOT).contains("ENDER DRAGON")) return SkyItems.enderDragonPet(Catches.RARITIES[Math.max(0, Math.min(5, k.rarity()))]);
 			return new ItemStack(Items.BONE);
 		}

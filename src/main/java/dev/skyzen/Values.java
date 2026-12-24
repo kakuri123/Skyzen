@@ -23,7 +23,7 @@ public final class Values {
 
 	static boolean wantsPrices() {
 		Config c = Config.get();
-		return c.priceTooltips || c.npcMarker || c.upgradeTips || c.shopValue || c.dropGuard;
+		return c.priceTooltips || c.npcMarker || c.upgradeTips || c.shopValue || c.dropGuard || c.rareDrops != 0 || c.dropCards != 0 || c.wheelEnabled;
 	}
 
 	/** Adds price lines under an item's tooltip. */
