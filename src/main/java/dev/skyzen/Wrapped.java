@@ -72,6 +72,10 @@ public final class Wrapped {
 			out.add(new Slide("ZEALOTS", "", Zealots.sessionKills, v -> Trackers.num(Math.round(v)) + " kills",
 					Zealots.sessionEyes + " summoning eye" + (Zealots.sessionEyes == 1 ? "" : "s"), 0xFFB060FF));
 		}
+		if (Diana.sessionBurrows > 0) {
+			out.add(new Slide("DIANA", "", Diana.sessionBurrows, v -> Trackers.num(Math.round(v)) + (Math.round(v) == 1 ? " burrow" : " burrows"),
+					ScratchCard.sessionCards > 0 ? ScratchCard.sessionCards + " scratch card" + (ScratchCard.sessionCards == 1 ? "" : "s") : "dug up", 0xFF4FD1A5));
+		}
 		if (Catches.sessionCreatures > 0) {
 			out.add(new Slide("SEA CREATURES", "", Catches.sessionCreatures, v -> Trackers.num(Math.round(v)) + " caught",
 					Catches.sessionMythics > 0 ? Catches.sessionMythics + " mythic!" : "no mythics... this time", 0xFF4FC3F7));

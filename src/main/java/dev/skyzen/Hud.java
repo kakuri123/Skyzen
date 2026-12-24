@@ -18,32 +18,37 @@ public final class Hud {
 	private Hud() {
 	}
 
-	/** A HUD box: its name, where it is, and the example lines shown while you move it. */
-	record Element(String name, Supplier<Config.Box> box, Supplier<List<Stonks.Line>> preview) {
+	/** A HUD box: its name, what you're doing when it shows, where it is, and the example lines shown while you move it. */
+	record Element(String name, String when, Supplier<Config.Box> box, Supplier<List<Stonks.Line>> preview) {
 	}
+
+	/** What the layout window can show: the boxes that can be up at any time, and the ones for one activity. */
+	static final String ANY = "Any time";
+	static final List<String> WHEN = List.of(ANY, "Slayer", "Diana", "The End", "Kuudra", "Dungeons", "Routes");
 
 	static List<Element> elements() {
 		Config c = Config.get();
 		return List.of(
-				new Element("Flip alerts", () -> c.flips, () -> flipLines(true)),
-				new Element("Stonks tracker", () -> c.stonks, () -> Stonks.hudLines(true)),
-				new Element("Zealot tracker", () -> c.zealotBox, () -> Zealots.hudLines(true)),
-				new Element("Gambling tracker", () -> c.gambleBox, () -> Gamble.hudLines(true)),
-				new Element("Skill tracker", () -> c.skillBox, () -> Skills.hudLines(true)),
-				new Element("Timers", () -> c.timerBox, () -> Timers.hudLines(true)),
-				new Element("Profit", () -> c.profitBox, () -> Profit.hudLines(true)),
-				new Element("Best chest", () -> c.chestBox, () -> Chests.hudLines(true)),
-				new Element("Slayer", () -> c.slayerBox, () -> SlayerTracker.hudLines(true)),
-				new Element("Dungeon splits", () -> c.dungeonBox, () -> Dungeons.hudLines(true)),
-				new Element("F7 boss (Storm, P3)", () -> c.goldorBox, () -> Goldor.hudLines(true)),
-				new Element("Waypoints", () -> c.wpBox, () -> Waypoints.hudLines(true)),
-				new Element("Pet", () -> c.petBox, () -> Pets.hudLines(true)),
-				new Element("Route", () -> c.routeBox, () -> Routes.hudLines(true)),
-				new Element("Goal", () -> c.goalBox, () -> Goals.hudLines(true)),
-				new Element("Coin log", () -> c.coinBox, () -> CoinLog.hudLines(true)),
-				new Element("Kuudra", () -> c.kuudraBox, () -> Kuudra.hudLines(true)),
-				new Element("Bazaar orders", () -> c.bzBox, () -> BazaarWatch.hudLines(true)),
-				new Element("Inventory", () -> c.invBox, () -> InvWatch.hudLines(true)));
+				new Element("Flip alerts", ANY, () -> c.flips, () -> flipLines(true)),
+				new Element("Stonks tracker", ANY, () -> c.stonks, () -> Stonks.hudLines(true)),
+				new Element("Zealot tracker", "The End", () -> c.zealotBox, () -> Zealots.hudLines(true)),
+				new Element("Gambling tracker", "The End", () -> c.gambleBox, () -> Gamble.hudLines(true)),
+				new Element("Skill tracker", ANY, () -> c.skillBox, () -> Skills.hudLines(true)),
+				new Element("Timers", ANY, () -> c.timerBox, () -> Timers.hudLines(true)),
+				new Element("Profit", ANY, () -> c.profitBox, () -> Profit.hudLines(true)),
+				new Element("Best chest", ANY, () -> c.chestBox, () -> Chests.hudLines(true)),
+				new Element("Slayer", "Slayer", () -> c.slayerBox, () -> SlayerTracker.hudLines(true)),
+				new Element("Dungeon splits", "Dungeons", () -> c.dungeonBox, () -> Dungeons.hudLines(true)),
+				new Element("F7 boss (Storm, P3)", "Dungeons", () -> c.goldorBox, () -> Goldor.hudLines(true)),
+				new Element("Waypoints", ANY, () -> c.wpBox, () -> Waypoints.hudLines(true)),
+				new Element("Pet", ANY, () -> c.petBox, () -> Pets.hudLines(true)),
+				new Element("Route", "Routes", () -> c.routeBox, () -> Routes.hudLines(true)),
+				new Element("Goal", ANY, () -> c.goalBox, () -> Goals.hudLines(true)),
+				new Element("Coin log", ANY, () -> c.coinBox, () -> CoinLog.hudLines(true)),
+				new Element("Kuudra", "Kuudra", () -> c.kuudraBox, () -> Kuudra.hudLines(true)),
+				new Element("Diana", "Diana", () -> c.dianaBox, () -> Diana.hudLines(true)),
+				new Element("Bazaar orders", ANY, () -> c.bzBox, () -> BazaarWatch.hudLines(true)),
+				new Element("Inventory", ANY, () -> c.invBox, () -> InvWatch.hudLines(true)));
 	}
 
 	public static int accent() {
@@ -64,28 +69,15 @@ public final class Hud {
 			Config c = Config.get();
 			int w = g.guiWidth(), h = g.guiHeight();
 			Marks.render(g, mc.font);   // under the boxes
-			if (c.flips.enabled) {
-				List<Stonks.Line> lines = flipLines(false);
-				if (!lines.isEmpty()) draw(g, mc.font, c.flips, lines, w, h, false, false);
+			long now = System.currentTimeMillis();
+			if (now - builtAt >= 50 || now < builtAt || w != builtW || h != builtH) {   // what they say changes 20 times a second at most
+				builtAt = now;
+				builtW = w;
+				builtH = h;
+				collect(c);
+				at = place(mc.font, showing, w, h, c.hudStack);
 			}
-			if (c.stonks.enabled && Stonks.active()) draw(g, mc.font, c.stonks, Stonks.hudLines(false), w, h, false, false);
-			if (c.zealotBox.enabled && Zealots.visible()) draw(g, mc.font, c.zealotBox, Zealots.hudLines(false), w, h, false, false);
-			if (c.gambleBox.enabled && Gamble.visible()) draw(g, mc.font, c.gambleBox, Gamble.hudLines(false), w, h, false, false);
-			if (c.skillBox.enabled && Skills.visible()) draw(g, mc.font, c.skillBox, Skills.hudLines(false), w, h, false, false);
-			if (c.timerBox.enabled && Timers.visible()) draw(g, mc.font, c.timerBox, Timers.hudLines(false), w, h, false, false);
-			if (c.profitBox.enabled && Profit.visible()) draw(g, mc.font, c.profitBox, Profit.hudLines(false), w, h, false, false);
-			if (c.chestBox.enabled && Chests.visible()) draw(g, mc.font, c.chestBox, Chests.hudLines(false), w, h, false, false);
-			if (SlayerTracker.visible()) draw(g, mc.font, c.slayerBox, SlayerTracker.hudLines(false), w, h, false, false);
-			if (Dungeons.visible()) draw(g, mc.font, c.dungeonBox, Dungeons.hudLines(false), w, h, false, false);
-			if (Goldor.visible()) draw(g, mc.font, c.goldorBox, Goldor.hudLines(false), w, h, false, false);
-			if (Waypoints.visible()) draw(g, mc.font, c.wpBox, Waypoints.hudLines(false), w, h, false, false);
-			if (Pets.visible()) draw(g, mc.font, c.petBox, Pets.hudLines(false), w, h, false, false);
-			if (Routes.visible()) draw(g, mc.font, c.routeBox, Routes.hudLines(false), w, h, false, false);
-			if (Goals.visible()) draw(g, mc.font, c.goalBox, Goals.hudLines(false), w, h, false, false);
-			if (CoinLog.visible()) draw(g, mc.font, c.coinBox, CoinLog.hudLines(false), w, h, false, false);
-			if (Kuudra.visible()) draw(g, mc.font, c.kuudraBox, Kuudra.hudLines(false), w, h, false, false);
-			if (BazaarWatch.visible()) draw(g, mc.font, c.bzBox, BazaarWatch.hudLines(false), w, h, false, false);
-			if (InvWatch.visible()) draw(g, mc.font, c.invBox, InvWatch.hudLines(false), w, h, false, false);
+			for (int i = 0; i < showing.size(); i++) draw(g, mc.font, showing.get(i).box(), showing.get(i).lines(), w, h, false, false, at.get(i));
 			Routes.drawCompass(g, mc.font);
 			Notify.drawLowHealth(g);
 		}
@@ -94,6 +86,7 @@ public final class Hud {
 		LootWheel.render(g, mc.font);
 		SlotMachine.render(g, mc.font);
 		DropCard.render(g, mc.font);
+		ScratchCard.render(g, mc.font);
 		DeathRecap.render(g, mc.font);
 		Goldor.render(g, mc.font);
 		Wrapped.render(g, mc.font);
@@ -118,6 +111,78 @@ public final class Hud {
 		g.centeredText(font, t, 0, 0, alpha(Catches.titleColor, a));
 		g.pose().popMatrix();
 		g.centeredText(font, sub, cx, y + 26, alpha(0xE8EAF0, a));
+	}
+
+	/** Everything that should be up right now. */
+	private static void collect(Config c) {
+		showing.clear();
+		if (c.flips.enabled) {
+			List<Stonks.Line> lines = flipLines(false);
+			if (!lines.isEmpty()) showing.add(new Showing(c.flips, lines));
+		}
+		if (c.stonks.enabled && Stonks.active()) showing.add(new Showing(c.stonks, Stonks.hudLines(false)));
+		if (c.zealotBox.enabled && Zealots.visible()) showing.add(new Showing(c.zealotBox, Zealots.hudLines(false)));
+		if (c.gambleBox.enabled && Gamble.visible()) showing.add(new Showing(c.gambleBox, Gamble.hudLines(false)));
+		if (c.skillBox.enabled && Skills.visible()) showing.add(new Showing(c.skillBox, Skills.hudLines(false)));
+		if (c.timerBox.enabled && Timers.visible()) showing.add(new Showing(c.timerBox, Timers.hudLines(false)));
+		if (c.profitBox.enabled && Profit.visible()) showing.add(new Showing(c.profitBox, Profit.hudLines(false)));
+		if (c.chestBox.enabled && Chests.visible()) showing.add(new Showing(c.chestBox, Chests.hudLines(false)));
+		if (SlayerTracker.visible()) showing.add(new Showing(c.slayerBox, SlayerTracker.hudLines(false)));
+		if (Dungeons.visible()) showing.add(new Showing(c.dungeonBox, Dungeons.hudLines(false)));
+		if (Goldor.visible()) showing.add(new Showing(c.goldorBox, Goldor.hudLines(false)));
+		if (Waypoints.visible()) showing.add(new Showing(c.wpBox, Waypoints.hudLines(false)));
+		if (Pets.visible()) showing.add(new Showing(c.petBox, Pets.hudLines(false)));
+		if (Routes.visible()) showing.add(new Showing(c.routeBox, Routes.hudLines(false)));
+		if (Goals.visible()) showing.add(new Showing(c.goalBox, Goals.hudLines(false)));
+		if (CoinLog.visible()) showing.add(new Showing(c.coinBox, CoinLog.hudLines(false)));
+		if (Diana.visible()) showing.add(new Showing(c.dianaBox, Diana.hudLines(false)));
+		if (Kuudra.visible()) showing.add(new Showing(c.kuudraBox, Kuudra.hudLines(false)));
+		if (BazaarWatch.visible()) showing.add(new Showing(c.bzBox, BazaarWatch.hudLines(false)));
+		if (InvWatch.visible()) showing.add(new Showing(c.invBox, InvWatch.hudLines(false)));
+	}
+
+	/** A box that's up right now. */
+	record Showing(Config.Box box, List<Stonks.Line> lines) {
+	}
+
+	private static final List<Showing> showing = new ArrayList<>();
+	private static List<int[]> at = List.of();
+	private static long builtAt;
+	private static int builtW, builtH;
+
+	/**
+	 * Where each box goes. With stacking on, a box that would cover one above it slides down until it's clear (or up, if
+	 * there's no room below), so two that happen to be up together stay readable without moving either by hand.
+	 */
+	static List<int[]> place(Font font, List<Showing> boxes, int w, int h, boolean stack) {
+		List<int[]> at = new ArrayList<>();
+		for (Showing s : boxes) at.add(bounds(font, s.box(), s.lines(), w, h));
+		if (!stack) return at;
+		List<Integer> order = new ArrayList<>();
+		for (int i = 0; i < at.size(); i++) order.add(i);
+		order.sort(java.util.Comparator.comparingInt((Integer i) -> at.get(i)[1]).thenComparingInt(i -> i));
+		List<int[]> done = new ArrayList<>();
+		for (int i : order) {
+			int[] b = at.get(i);
+			int want = b[1], down = clear(b, done, h, 1), y = down;
+			if (y < 0) y = clear(b, done, h, -1);
+			b[1] = y < 0 ? want : y;   // nowhere free: leave it where you put it
+			done.add(b);
+		}
+		return at;
+	}
+
+	/** The nearest height going down (1) or up (-1) where b touches none of the others, or -1. */
+	private static int clear(int[] b, List<int[]> others, int h, int dir) {
+		int y = b[1];
+		for (int tries = 0; tries <= others.size(); tries++) {
+			int[] hit = null;
+			for (int[] o : others) if (b[0] < o[0] + o[2] + 2 && o[0] < b[0] + b[2] + 2 && y < o[1] + o[3] + 3 && o[1] < y + b[3] + 3) hit = o;
+			if (hit == null) return y;
+			y = dir > 0 ? hit[1] + hit[3] + 3 : hit[1] - b[3] - 3;
+			if (y < 0 || y + b[3] > h) return -1;
+		}
+		return -1;
 	}
 
 	/** Big "REEL!" in the middle of the screen right after a bite (fades out). */
@@ -183,7 +248,10 @@ public final class Hud {
 	}
 
 	static int[] draw(GuiGraphicsExtractor g, Font font, Config.Box box, List<Stonks.Line> lines, int screenW, int screenH, boolean editing, boolean hovered) {
-		int[] b = bounds(font, box, lines, screenW, screenH);
+		return draw(g, font, box, lines, screenW, screenH, editing, hovered, bounds(font, box, lines, screenW, screenH));
+	}
+
+	private static int[] draw(GuiGraphicsExtractor g, Font font, Config.Box box, List<Stonks.Line> lines, int screenW, int screenH, boolean editing, boolean hovered, int[] b) {
 		int[] s = size(font, lines);
 		Config c = Config.get();
 		boolean off = editing && !box.enabled;

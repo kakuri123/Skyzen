@@ -574,6 +574,25 @@ public class SkyzenClient implements ClientModInitializer {
 					Gear.showBag(ctx.getSource());
 					return 1;
 				}))
+				// /sz diana · import · card · reset confirm
+				.then(ClientCommands.literal("diana")
+					.executes(ctx -> {
+						Diana.show(ctx.getSource());
+						return 1;
+					})
+					.then(ClientCommands.literal("import").executes(ctx -> {
+						ctx.getSource().sendFeedback(Component.literal("[SZ] " + Diana.startImport()).withStyle(ChatFormatting.GOLD));
+						return 1;
+					}))
+					.then(ClientCommands.literal("card").executes(ctx -> {
+						ScratchCard.test();
+						return 1;
+					}))
+					.then(ClientCommands.literal("reset").then(ClientCommands.literal("confirm").executes(ctx -> {
+						Diana.reset();
+						ctx.getSource().sendFeedback(Component.literal("[SZ] Diana numbers cleared.").withStyle(ChatFormatting.GOLD));
+						return 1;
+					}))))
 				.then(ClientCommands.literal("check").executes(ctx -> {
 					Check.show(ctx.getSource()::sendFeedback);
 					return 1;

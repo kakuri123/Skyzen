@@ -85,7 +85,7 @@ public final class InvWatch {
 	static List<Stonks.Line> hudLines(boolean preview) {
 		List<Stonks.Line> out = new ArrayList<>();
 		out.add(new Stonks.Line("Inventory", Stonks.GOLD));
-		if (preview && free < 0) {
+		if (preview && !full && (free < 0 || free > 2) && stashItems <= 0 && stashMaterials <= 0) {   // nothing to say right now: an example
 			out.add(new Stonks.Line("FULL · drops go to your stash", Stonks.RED));
 			out.add(new Stonks.Line("Stash: 12 items · /pickupstash", Stonks.AQUA));
 			return out;

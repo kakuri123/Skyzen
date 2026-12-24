@@ -15,7 +15,7 @@ public final class Trackers {
 	/** Features that read every chat line (clean, trimmed). */
 	private static final List<java.util.function.Consumer<String>> READERS = List.of(
 			SlayerTracker::onChat, RngMeter::onChat, Notify::onChat, Dungeons::onChat, Pets::onChat, Waypoints::onChat, CoinLog::onChat, TradeCheck::onChat,
-			Kuudra::onChat, BazaarWatch::onChat, InvWatch::onChat);
+			Kuudra::onChat, BazaarWatch::onChat, InvWatch::onChat, Diana::onChat);
 
 	private Trackers() {
 	}
@@ -59,6 +59,7 @@ public final class Trackers {
 		Goldor.tick(mc);
 		Bedtime.tick(mc);
 		Updates.tick(mc);
+		Diana.tick();
 	}
 
 	/** Runs r now if prices have loaded, otherwise as soon as they do. */

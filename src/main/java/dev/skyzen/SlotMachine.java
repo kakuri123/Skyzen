@@ -275,7 +275,7 @@ public final class SlotMachine {
 			if (stopped[r]) {
 				Prize pr = prizes.get(r);
 				String label = shorten(font, pr.name(), 64) + (pr.count() > 1 ? " x" + pr.count() : "");
-				centred(g, font, label, 33, 0.55f, a(0xFFE6DDF5, alpha), rx);
+				centred(g, font, label, 33, Math.min(0.55f, 58f / Math.max(1, font.width(label))), a(0xFFE6DDF5, alpha), rx);   // no wider than its reel
 				if (pr.value() > 0) centred(g, font, Flips.coins(pr.value()), 39, 0.55f, a(gold, alpha), rx);
 			}
 		}

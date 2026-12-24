@@ -1057,7 +1057,7 @@ public final class LootWheel {
 	 * A filled circle of radius r (1/Q pixels) from bars through the middle, each turned stepDeg from the last. Each
 	 * bar covers two opposite slices, so a circle costs 180 / stepDeg shapes.
 	 */
-	private static void disc(GuiGraphicsExtractor g, int r, int col, double stepDeg) {
+	static void disc(GuiGraphicsExtractor g, int r, int col, double stepDeg) {
 		var pose = g.pose();
 		int n = (int) Math.ceil(180 / stepDeg);
 		int hw = (int) Math.ceil(r * Math.tan(Math.toRadians(90.0 / n))) + 1;

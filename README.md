@@ -2,7 +2,9 @@
 
 A client-side Fabric mod for Hypixel SkyBlock on Minecraft **26.2**.
 
-**New in 1.7.0:** a new settings window with search, Kuudra helpers you can actually see, alerts only for drops that are worth something, a dragon wheel that waits for your loot instead of guessing, and Skyzen reads Hypixel's new icons. [More below](#new-in-170).
+**New in 1.8.0:** Diana. Your burrow pace, every chain you have going, how long since each rare mob, how lucky that makes you, what it paid, and a scratch card every 100 burrows. It can fill in your past events from Minecraft's own logs. Plus a new layout window for the HUD, and boxes that never cover each other. [More below](#new-in-180).
+
+**1.7.0:** a new settings window with search, Kuudra helpers you can actually see, alerts only for drops that are worth something, a dragon wheel that waits for your loot instead of guessing, and Skyzen reads Hypixel's new icons. [More below](#new-in-170).
 
 **1.5.0:** F7/M7 boss help: your class's terminals outlined in every Goldor section, a PY crush timer, Storm and Goldor timers, terminal times with bests and a P3 report card. [More below](#new-in-150).
 
@@ -41,6 +43,7 @@ A client-side Fabric mod for Hypixel SkyBlock on Minecraft **26.2**.
 - **Accessory colours**: Legendary-and-up accessories with no enrichment get their slot coloured, and accessories a recombobulator would power up get a gold bar, in every menu (the bag, the auction house, your inventory).
 - **`/sz mp`**: your accessory bag summed up: magical power, which accessories need an enrichment, and which recombobulators give the most power per coin.
 - **Upgrades left**: weapon and armour tooltips list the cheap upgrades still missing (recombobulator, Hot Potato and Fuming books, Art of War or Peace) and what finishing it costs.
+- **Diana**: burrows an hour, chains, mobs since each rare one, luck, coins made, and scratch cards that scratch themselves off to show what your last 100 burrows were worth.
 - **Kuudra supplies**: every supply and fuel cell gets a box and a beam, green if no tentacle reaches it and red if one does. Empty drop-off piles are marked, then how far each is built. Tentacles get a ring showing how far they reach, and while you pick a supply up it tells you to STAND STILL or LOOK AWAY.
 - **Kuudra slam zones and boss**: fills in the floor a tentacle is about to slam, shouts MOVE! when you're standing in it and marks the nearest safe floor. Kuudra is outlined with his health, and in the Infernal lair it says which way to turn when he comes up. Every phase is timed against your best for that tier.
 - **Bazaar order watcher**: tells you when someone outbids your buy order or undercuts your sell offer, and by how much.
@@ -76,6 +79,30 @@ The first build downloads Minecraft and Fabric, so it takes a few minutes. When 
 Copy the Skyzen jar and Fabric API into your mods folder, and **delete the old Skyzen jar**. The version in the bottom left of `/sz` tells you which one is running. For the normal launcher, press Windows+R and type `%appdata%\.minecraft\mods`. For Prism, Modrinth or CurseForge, use that profile's own mods folder.
 
 If you used Flip Finder Link before, delete `flipfinder-link-*.jar`. Skyzen replaces it and takes over your settings and Stonks history.
+
+## New in 1.8.0
+
+### Diana (`/sz diana`)
+
+It doesn't point at burrows (other mods do that well). It keeps score, from Hypixel's own chat lines:
+
+- **The box**: burrows an hour over the last 10 minutes and your best ever, every chain on the go ("8/10 · 4/10 · 3/10"), how many mobs since your last Inquisitor, Sphinx, Manticore and King Minos, and what the event has made you. The bar next to each mob is how many players in a hundred would have dug one up by now; it isn't a countdown, every dig has the same chance.
+- **`/sz diana`**: this event and all of them, with how many of each rare mob you got against how many to expect, and how lucky that is. Odds are for a Mythic Griffin; set **Your Tracking** in `/sz` → Diana to match yours.
+- **Scratch cards**: every 100 burrows (or 50, 250, or never) a ticket slides in and a coin scratches off nine squares: coins, treasure, rare mobs, drops. The prize at the bottom is what those burrows were really worth, stamped if it's your best yet. `/sz diana card` scratches a made-up one.
+- **Fill in your past events**: `/sz diana import` (or the button in `/sz` → Diana) reads the logs Minecraft keeps in this profile's `logs` folder and works out your earlier events. It only reads them, on your PC.
+
+### HUD layout (`/sz hud`)
+
+- Pick a situation along the bottom (Slayer, Diana, The End, Kuudra, Dungeons, Routes) and you see just the boxes you'd have up then, instead of all of them in a pile.
+- Boxes snap to the edges and to each other, with a line showing what they lined up with (hold Shift not to). Arrow keys nudge the one you clicked.
+- **Tidy up** lays everything out without overlaps. **Reset** puts every box back and tidies.
+- **Keep apart** (on by default): in game, a box that would cover another slides down until it's clear.
+
+### Also
+
+- The HUD works out what to show 20 times a second instead of every frame, so it costs less at high FPS.
+- Slot machine labels stay inside their reels, and prices in the trillions read "1.46T" rather than "1460B".
+- Three new trophies: **Scratch That Itch**, **Greek Gift** (a card worth 10M+) and **Myth Buster** (dig up a Manticore or King Minos). Session Wrapped has a Diana slide.
 
 ## New in 1.7.0
 
@@ -164,7 +191,7 @@ When you die a card slides in with what killed you, your health over the last 12
 
 ### Trophies (`/sz trophies`)
 
-19 Skyzen trophies for things that happen while you play: a jackpot on the slot machine, a holo drop card, a rare drop on the dragon wheel, a mythic sea creature, a new route PB, a Stonks payout, 1M and 10M sessions, playing at 3am, a 4-hour session, dying from full health in under a second, and more. A trophy slides in at the top right when you unlock one. `/sz trophies` lists them all, locked ones included, so you know what to go for.
+22 Skyzen trophies for things that happen while you play: a jackpot on the slot machine, a holo drop card, a rare drop on the dragon wheel, a mythic sea creature, a new route PB, a Stonks payout, 1M and 10M sessions, playing at 3am, a 4-hour session, dying from full health in under a second, and more. A trophy slides in at the top right when you unlock one. `/sz trophies` lists them all, locked ones included, so you know what to go for.
 
 ### Session Wrapped (`/sz wrapped`)
 
@@ -175,7 +202,7 @@ Your session as story slides: time played, coins made, best drop, bosses, Zealot
 | Page | What's there |
 | --- | --- |
 | Skyzen | **Turn everything off**, update notes, check what Skyzen can read, death recap and a test, trophies, Session Wrapped |
-| HUD | **Move boxes**, background strength, accent colour, flip and Stonks boxes |
+| HUD | **Move boxes**, keep boxes apart, background strength, accent colour, flip and Stonks boxes |
 | Alerts | Bazaar orders (filled, outbid, box), auctions, server restart, low health, their sound |
 | Chat | Chat cleaner, and every kind of spam it can hide |
 | Timers | Timer box, sound, alert page, quick timer, your next 5 timers |
@@ -188,6 +215,7 @@ Your session as story slides: time played, coins made, best drop, bosses, Zealot
 | Slayer | Slayer box, kill times, spawn and mini-boss alerts, RNG meter odds, Sven's possessed wolf, sessions and bests |
 | Mobs | Outlines for your boss, mini-bosses, sea creatures, Diana mobs and your own list, each with a colour |
 | Zealots | Zealot box, profit, Special Zealot alert, pity, totals |
+| Diana | Tracker, box, Your Tracking, scratch cards and a test one, fill in past events |
 | Dungeons | Run splits, and F7/M7 help: terminal plan, PY timer, boss box, P3 report |
 | Kuudra | Box and times, supplies and fuel cells, piles, tentacle reach, pickup guard, safe spots, slam zones, boss outline, which way he came up |
 | Fishing | Bite sound, which one, **loudness** (5% to 300%), pitch, mute Hypixel's sound, REEL! flash, rare catches, Icy Sinkers |
@@ -547,7 +575,7 @@ Shows how many coins you're making for each skill, and overall.
 | `/sz last` or **O** | Opens the newest flip alert, then the next one |
 | `/sz open <number>` | Opens flip number N from the list |
 | `/sz app` | Opens the Skyzen web page in your browser |
-| `/sz hud` | Move, resize or hide the HUD boxes |
+| `/sz hud` | Move, resize, hide or tidy the HUD boxes, one situation at a time |
 | `/sz fishing` | Plays your bite sound |
 | `/sz alerts` | Opens the second-screen fishing alert page |
 | `/sz rare` | Sends a test rare catch alert |
@@ -573,6 +601,8 @@ Shows how many coins you're making for each skill, and overall.
 | `/sz route` | Etherwarp routes: `record <name>`, `add`, `undo`, `stop`, `import <name>`, `export [name]`, `load <name>`, `off`, `skip`, `back`, `restart`, `delete <name>` |
 | `/sz coins` | Where your coins came from and went this session |
 | `/sz mp` | Your accessory bag: magical power, missing enrichments, best recombobulators |
+| `/sz diana` | Burrows, rare mobs, luck and coins. `import` fills in past events from your logs, `card` scratches a test card, `reset confirm` clears it |
+| `/sz check` | What Skyzen can read from the game right now |
 | `/sz kuudra` | Kuudra phase bests for every tier and the floor under you |
 | `/sz orders` | Your bazaar orders and whether they're still on top. `clear` forgets them |
 | `/sz goal <kind> <amount>` | A goal (`coins 100m`, `bosses 50`, `xp farming 5m`, `zealots 1000`) with progress and ETA. `clear` removes it |
@@ -602,6 +632,7 @@ Shows how many coins you're making for each skill, and overall.
 - It only ever runs `/viewauction <id>` or `/bz <item>`. Anything else the page sends is refused.
 - The Stonks tracker reads the Stock of Stonks price from Hypixel's public API every few minutes while it's in use. With the round-ending warning on, it also checks the mayor every 30 minutes.
 - The trackers only read: your tab list, sidebar, chat, inventory and the name tags around you. For prices (tooltips, trackers, menu values) Skyzen downloads Hypixel's bazaar and item list and the lowest-BIN price list Skyblocker uses (hysky.de) every few minutes. With **Update notes** on it asks GitHub for Skyzen's newest version every 6 hours. Turn off **Prices on items** in `/sz` → Items and it only downloads while a tracker needs prices. Nothing about you is sent to either.
+- `/sz diana import` reads the log files in this profile's own `logs` folder, only when you ask, and keeps nothing but the totals.
 - Muting a sound and playing your own are client-side only.
 - The only things Skyzen ever types for you are party chat lines you asked for (sinker count, `/sz wp share`, and the slayer kill time if you turn that on). The chat cleaner only hides lines on your screen.
 - The slot colours, slam zone outlines and drop guard only change what's drawn on your screen or stop your own key press; nothing extra is sent to the server.
@@ -623,4 +654,4 @@ Shows how many coins you're making for each skill, and overall.
 
 ## Credits
 
-Built from the official Fabric example mod for 26.2 (CC0). Fish-bite detection follows the same "!!!" marker that Skyblocker uses, Bestiary, Pity and Skills tab lines and the skill XP action bar follow the formats SkyHanni reads, skill XP tables come from the NEU repo, and the sea creature spawn messages and rarities come from Skyblocker's list (github.com/SkyblockerMod/Skyblocker). Chat filter patterns, slayer, dungeon split and pet message texts follow Skyblocker's and SkyHanni's. RNG meter XP requirements come from the NEU repo (constants/rngscore.json), the RNG meter menu format from NEU, the 3× meter boost from the Hypixel wiki, route import formats from Skyblocker, the dragon item skins and colours from the NotEnoughUpdates item repo, the built-in foraging routes from M2AT, scripttkittyy and Kassumi_ (via waypointermod.com), the Kuudra slam floor colours, supply positions, safe spots and Elle's lines from Skyblocker's Kuudra helpers, the "moving or facing" rule from the Hypixel wiki, the tentacle's build and 20-block reach from Phantom Addons' measurements, the pile positions and build signs from Odin (BSD 3-Clause) and LinusAddons (MIT), and reading Kuudra's health in the lair from IQ (Apache-2.0). Goldor terminal and lever positions and the class plan are the M7 Guides community's (via Stella's terms.json); the Storm and Goldor timings (PY 55 ticks, pad 20, lightning 520, Goldor 60, terminals 64) and counting server ticks from ping packets follow Odin (BSD 3-Clause). Data comes from Hypixel's public API, NotEnoughUpdates and SkyShards (MIT). MIT licence, see `LICENSE`.
+Built from the official Fabric example mod for 26.2 (CC0). Fish-bite detection follows the same "!!!" marker that Skyblocker uses, Bestiary, Pity and Skills tab lines and the skill XP action bar follow the formats SkyHanni reads, skill XP tables come from the NEU repo, and the sea creature spawn messages and rarities come from Skyblocker's list (github.com/SkyblockerMod/Skyblocker). Chat filter patterns, slayer, dungeon split and pet message texts follow Skyblocker's and SkyHanni's. RNG meter XP requirements come from the NEU repo (constants/rngscore.json), the RNG meter menu format from NEU, the 3× meter boost from the Hypixel wiki, route import formats from Skyblocker, the dragon item skins and colours from the NotEnoughUpdates item repo, the built-in foraging routes from M2AT, scripttkittyy and Kassumi_ (via waypointermod.com), the Kuudra slam floor colours, supply positions, safe spots and Elle's lines from Skyblocker's Kuudra helpers, the "moving or facing" rule from the Hypixel wiki, the tentacle's build and 20-block reach from Phantom Addons' measurements, the pile positions and build signs from Odin (BSD 3-Clause) and LinusAddons (MIT), and reading Kuudra's health in the lair from IQ (Apache-2.0). Diana mob spawn weights are from Hypixel's October 2025 patch notes. Goldor terminal and lever positions and the class plan are the M7 Guides community's (via Stella's terms.json); the Storm and Goldor timings (PY 55 ticks, pad 20, lightning 520, Goldor 60, terminals 64) and counting server ticks from ping packets follow Odin (BSD 3-Clause). Data comes from Hypixel's public API, NotEnoughUpdates and SkyShards (MIT). MIT licence, see `LICENSE`.

@@ -123,6 +123,7 @@ public class SettingsScreen extends Screen {
 				}))));
 		pages.add(new Page("GENERAL", "HUD", "▣", "Boxes on your screen, and how they look.", List.of(
 				new Action("Layout", () -> "Drag, resize or hide the boxes.", () -> "Move boxes", () -> minecraft.gui.setScreen(new HudEditorScreen(this))),
+				new Toggle("Keep boxes apart", () -> "Boxes that would cover each other slide down instead.", () -> c.hudStack, v -> c.hudStack = v),
 				new Slider("Background", () -> "How solid the boxes are.", () -> c.hudOpacity, v -> c.hudOpacity = (float) v, 0.2, 1, 0.05, v -> Math.round(v * 100) + "%"),
 				new Choice("Accent colour", () -> "Box headers and this window.", () -> c.accent, v -> c.accent = v, () -> Hud.ACCENT_NAMES, null),
 				new Head("Boxes"),
@@ -326,6 +327,16 @@ public class SettingsScreen extends Screen {
 						confirmZealotUntil = 0;
 					} else confirmZealotUntil = System.currentTimeMillis() + 3000;
 				}))));
+		pages.add(new Page("COMBAT", "Diana", "☽", "Your burrow score, rare mob odds and scratch cards.", List.of(
+				new Toggle("Diana tracker", () -> "Counts burrows, mobs, treasure and drops from chat.", () -> c.dianaOn, v -> c.dianaOn = v),
+				new Toggle("Diana box", () -> "Pace, chains, mobs since each rare one, coins made.", () -> c.dianaBox.enabled, v -> c.dianaBox.enabled = v),
+				new Slider("Your Tracking", () -> "Makes rare mobs likelier. Used for your odds and luck.", () -> c.dianaTracking, v -> c.dianaTracking = (int) Math.round(v), 0, 200, 5, v -> Math.round(v) + "%"),
+				new Head("Scratch cards"),
+				new Choice("Scratch card", () -> "What those burrows were worth, scratched off.", () -> c.dianaCards, v -> c.dianaCards = v, () -> Diana.CARD_CHOICES, null),
+				new Action("Try a scratch card", () -> "Closes this and scratches a made-up one.", () -> "Scratch", ScratchCard::test),
+				new Head("Your numbers"),
+				new Info("This event", () -> "/sz diana for all of it, with your luck.", Diana::text),
+				new Action("Fill in your past events", () -> Diana.importNote.isEmpty() ? "Reads the logs Minecraft kept. Nothing leaves your PC." : Diana.importNote, () -> Diana.importing ? "Reading…" : "Read logs", () -> Trackers.chat(Component.literal("[SZ] " + Diana.startImport()).withStyle(ChatFormatting.GOLD))))));
 		pages.add(new Page("COMBAT", "Dungeons", "♜", "Run splits, and help for F7 and M7.", List.of(
 				new Toggle("Run splits", () -> "Blood, boss, F7 phases, from Mort's line.", () -> c.dungeonSplits, v -> c.dungeonSplits = v),
 				new Toggle("Splits box", () -> "Each split, ahead or behind your PB.", () -> c.dungeonBox.enabled, v -> c.dungeonBox.enabled = v),
@@ -454,6 +465,7 @@ public class SettingsScreen extends Screen {
 				new Info("/sz", () -> "Opens this window.", () -> ""),
 				new Info("/sz flips", () -> "Top flips in chat. O opens the newest.", () -> ""),
 				new Info("/sz hud", () -> "Move and resize the HUD boxes.", () -> ""),
+				new Info("/sz diana", () -> "Burrows, rare mobs, luck and coins. import reads old logs.", () -> ""),
 				new Info("/sz check", () -> "What Skyzen can read right now, if something seems dead.", () -> ""),
 				new Info("/sz alerts", () -> "Fishing alerts for your other screen.", () -> ""),
 				new Info("/sz stonks", () -> "Your Stonks rounds and total profit.", () -> ""),

@@ -140,6 +140,13 @@ public final class SkyItems {
 		return BY_ID.computeIfAbsent(id, SkyItems::look);
 	}
 
+	/** Hypixel's own picture for an item is loaded (it comes with the server's resource pack). */
+	static boolean pictured(String id) {
+		java.util.regex.Matcher g = GEM.matcher(id);
+		if (g.matches()) return true;
+		return hasHypixelModel(MODEL_PATHS.getOrDefault(id, "item/uncategorized/" + id.toLowerCase(java.util.Locale.ROOT)));
+	}
+
 	private static ItemStack look(String id) {
 		java.util.regex.Matcher g = GEM.matcher(id);
 		String path;

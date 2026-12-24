@@ -96,6 +96,11 @@ public class SkyzenGameTest implements FabricClientGameTest {
 			context.waitTicks(40);
 			cmd("gamerule send_command_feedback false");
 			cmd("time set noon");
+			if (on("look")) look();
+			if (on("commands")) commands();
+			if (on("hud")) hud();
+			if (on("diana")) diana();
+			if (on("main")) {
 			settings();
 			drops();
 			sidebar("Catacombs", "\uE067 The Catacombs (M7)");
@@ -110,9 +115,229 @@ public class SkyzenGameTest implements FabricClientGameTest {
 			waypoints();
 			dragons();
 			kuudra();
+			}
 		}
 		System.out.println("SKYZEN " + passed + " checks passed, " + failed.size() + " failed");
 		if (!failed.isEmpty()) throw new AssertionError("SKYZEN failed: " + String.join(" ; ", failed));
+	}
+
+	/** Which parts to run: "all", or a few by name while working on something. */
+	private static final String PARTS = "all";
+
+	private static boolean on(String part) {
+		return PARTS.equals("all") || List.of(PARTS.split(" ")).contains(part);
+	}
+
+	/** A picture of everything Skyzen can put on screen. */
+	private void look() {
+		run(() -> {
+			Trophies.unlock("wheel_rare");
+			SlotMachine.test();
+		});
+		waitMs(1500);
+		shot("look-slots-spin");
+		waitMs(5500);
+		shot("look-slots-done");
+		waitMs(6000);
+		run(DeathRecap::test);
+		waitMs(1800);
+		shot("look-death");
+		waitMs(12_000);
+		run(Goldor::test);
+		waitMs(1500);
+		shot("look-p3");
+		waitMs(14_000);
+		say("CRAZY RARE DROP! (Overflux Capacitor) (+245%\uE01A Magic Find)");
+		waitMs(9000);
+		run(() -> Wrapped.toggle());
+		for (int i = 0; i < 4; i++) {
+			waitMs(2300);
+			shot("look-wrapped-" + i);
+		}
+		run(() -> Wrapped.toggle());
+		waitMs(1000);
+		ctx.setScreen(HudEditorScreen::new);
+		waitMs(400);
+		shot("look-hud-editor");
+		ctx.setScreen(() -> null);
+		run(() -> Catches.test());
+		waitMs(600);
+		shot("look-title");
+		cmd("give @p diamond_chestplate[custom_data={id:\"STRONG_DRAGON_CHESTPLATE\"},custom_name={text:\"Strong Dragon Chestplate\",color:\"gold\"}]");
+		ctx.waitTicks(5);
+	}
+
+	// ---------- the HUD layout ----------
+
+	private static boolean apart(List<int[]> l) {
+		for (int i = 0; i < l.size(); i++) for (int j = i + 1; j < l.size(); j++) {
+			int[] a = l.get(i), b = l.get(j);
+			if (a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3]) return false;
+		}
+		return true;
+	}
+
+	private void hud() {
+		run(Config::resetHud);
+		// boxes put on top of each other slide apart
+		check("boxes that overlap slide apart", get(mc -> {
+			Config c = Config.get();
+			List<Hud.Showing> l = new ArrayList<>();
+			for (Hud.Element e : Hud.elements()) if (e.box().get() == c.dianaBox || e.box().get() == c.zealotBox || e.box().get() == c.gambleBox) l.add(new Hud.Showing(e.box().get(), e.preview().get()));
+			List<int[]> at = Hud.place(mc.font, l, 640, 500, true);
+			return l.size() == 3 && apart(at) && !apart(Hud.place(mc.font, l, 640, 500, false));
+		}));
+		ctx.setScreen(HudEditorScreen::new);
+		waitMs(300);
+		shot("hud-any");
+		run(() -> ((HudEditorScreen) Minecraft.getInstance().gui.screen()).tidy());
+		waitMs(200);
+		for (String when : Hud.WHEN) check("tidied boxes don't overlap: " + when, get(mc -> {
+			List<int[]> l = new ArrayList<>();
+			for (Hud.Element e : Hud.elements())
+				if ((e.when().equals(Hud.ANY) || e.when().equals(when)) && e.box().get().enabled) l.add(Hud.bounds(mc.font, e.box().get(), e.preview().get(), mc.gui.screen().width, mc.gui.screen().height));
+			return apart(l);
+		}));
+		// the Diana situation, then drag its box to the left edge: it snaps
+		int[] chip = get(mc -> new int[]{8 + mc.font.width("Any time") + 15 + mc.font.width("Slayer") + 15 + 10, mc.gui.screen().height - 40 + 12});
+		click(chip);
+		shot("hud-diana-tidy");
+		int[] b = get(mc -> Hud.bounds(mc.font, Config.get().dianaBox, Diana.hudLines(true), mc.gui.screen().width, mc.gui.screen().height));
+		double sc = get(mc -> (double) mc.getWindow().getGuiScale());
+		ctx.getInput().setCursorPos((b[0] + 20) * sc, (b[1] + 6) * sc);
+		ctx.waitTicks(1);
+		ctx.getInput().holdMouse(0);
+		ctx.waitTicks(1);
+		ctx.getInput().setCursorPos((b[0] - 100) * sc, 162 * sc);
+		ctx.waitTicks(1);
+		ctx.getInput().setCursorPos((b[0] - 130) * sc, 160 * sc);
+		ctx.waitTicks(1);
+		shot("hud-drag");
+		ctx.getInput().releaseMouse(0);
+		ctx.waitTicks(1);
+		int[] after = get(mc -> Hud.bounds(mc.font, Config.get().dianaBox, Diana.hudLines(true), mc.gui.screen().width, mc.gui.screen().height));
+		check("dragging moves it", after[0] < b[0] - 60 && after[1] > b[1] + 60);
+		same("snaps to a line close by", 4, HudEditorScreen.snap(7, 50, List.of(4, 300))[0]);
+		same("lines up its right edge too", 250, HudEditorScreen.snap(247, 50, List.of(4, 300))[0]);
+		same("leaves it alone further out", 120, HudEditorScreen.snap(120, 50, List.of(4, 300))[0]);
+		ctx.setScreen(() -> null);
+		run(Config::resetHud);
+	}
+
+	// ---------- Diana ----------
+
+	/** A Minecraft log like the ones on your PC, made up here. */
+	private static void log(java.nio.file.Path p, String... chat) {
+		StringBuilder b = new StringBuilder("[00:00:01] [main/INFO]: Loading Minecraft\r\n");
+		int t = 3600;
+		for (String c : chat) {
+			t += 7;
+			b.append(String.format("[%02d:%02d:%02d] [Render thread/INFO]: [CHAT] %s\r\n", t / 3600, t / 60 % 60, t % 60, c));
+		}
+		try {
+			byte[] raw = b.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+			if (p.toString().endsWith(".gz")) {
+				var bytes = new java.io.ByteArrayOutputStream();
+				try (var z = new java.util.zip.GZIPOutputStream(bytes)) {
+					z.write(raw);
+				}
+				raw = bytes.toByteArray();
+			}
+			java.nio.file.Files.createDirectories(p.getParent());
+			java.nio.file.Files.write(p, raw);
+		} catch (java.io.IOException e) {
+			throw new RuntimeException(e);
+		}
+	}
+
+	private void diana() {
+		run(() -> {
+			Config.get().diana = new Config.DianaData();
+			Config.get().dianaCards = 1;
+		});
+		say("Uh oh! You dug out Siamese Lynxes!");
+		say("You dug out a Griffin Burrow! (1/10)");
+		say("Woah! You dug out a Minos Inquisitor!");
+		say("You dug out a Griffin Burrow! (2/10)");
+		say("Wow! You dug out 50,000 coins!");
+		say("You dug out a Griffin Burrow! (1/10)");
+		say("RARE DROP! You dug out a Griffin Feather!");
+		say("You dug out a Griffin Burrow! (3/10)");
+		say("RARE DROP! Enchanted Book (Chimera I) (+300%\uE01A Magic Find)");
+		say("CHARM! You charmed the Empyrean Sphinx and received 3 Sphinx Shards!");
+		say("LOOT SHARE You received loot for assisting CatBoyWill!");
+		say("Party > Bob: Woah! You dug out a King Minos!");
+		Config.DianaData d = get(mc -> Config.get().diana);
+		same("burrows", 4L, d.total.burrows);
+		same("mobs (someone saying it doesn't count)", 2L, d.total.mobs);
+		same("since the Inquisitor", 0L, d.since.get("Minos Inquisitor"));
+		same("since King Minos", 2L, d.since.get("King Minos"));
+		same("coins", 50_000.0, d.total.coins);
+		same("drops", "{Griffin Feather=1, Chimera I=1, Sphinx Shard=3}", d.total.drops.toString());
+		same("loot shares", 1L, d.total.shares);
+		same("two chains on the go", "3 1", get(mc -> Diana.live().chains.stream().map(c -> String.valueOf(c[0])).collect(java.util.stream.Collectors.joining(" "))));
+		check("this mayor's term", get(mc -> d.event.id == Diana.term(System.currentTimeMillis())));
+		same("Diana's last term ended when she left", 1_798_312_500_000L, Diana.termEnd(1_798_088_400_000L));
+		// a scratch card after 50
+		run(() -> {
+			String[] mobs = {"a Minos Hunter", "Siamese Lynxes", "a Stranded Nymph", "a Harpy", "a Minotaur", "a Minos Champion"};
+			for (int i = 0; i < 46; i++) {
+				if (i % 3 != 0) Diana.onChat("Oi! You dug out " + mobs[i % mobs.length] + "!");
+				else if (i % 6 == 0) Diana.onChat("Wow! You dug out 25,000 coins!");
+				else Diana.onChat("RARE DROP! You dug out a Griffin Feather!");
+				Diana.onChat(i % 10 == 9 ? "You finished the Griffin burrow chain! (10/10)" : "You dug out a Griffin Burrow! (" + (i % 10 + 1) + "/10)");
+			}
+		});
+		check("a scratch card is dealt", get(mc -> ScratchCard.busy()));
+		same("nine squares", 9, get(mc -> ScratchCard.squares()));
+		same("and counting starts again", 0L, get(mc -> Config.get().diana.card.burrows));
+		waitMs(2000);
+		shot("diana-scratching");
+		waitMs(3800);
+		shot("diana-scratched");
+		check("worth the Chimera and the rest", get(mc -> ScratchCard.total() > 98_000_000));
+		waitMs(6500);
+		run(ScratchCard::test);
+		waitMs(5600);
+		shot("diana-test-card");
+		check("a test card isn't counted", get(mc -> Config.get().diana.cardNo == 1));
+		run(() -> Minecraft.getInstance().player.connection.sendCommand("sz diana"));
+		waitMs(400);
+		shot("diana-command");
+		waitMs(6000);
+		// old logs
+		java.nio.file.Path logs = net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().resolve("skyzen-old-logs");
+		log(logs.resolve("2026-12-04-2.log.gz"), "Oi! You dug out a Sphinx! (4)", "\u00a7eYou dug out a Griffin Burrow! \u00a77(1/10) (2)", "RARE DROP! You dug out a Griffin Feather! (3)", "You finished the Griffin burrow chain! (10/10)");
+		log(logs.resolve("2026-12-04-10.log.gz"), "Danger! You dug out a Minos Hunter!", "You dug out a Griffin Burrow! (2/10)");
+		log(logs.resolve("2026-12-22-1.log"), "[MVP+] Bob: You dug out a Griffin Burrow! (2/10)", "Wow! You dug out 1,000,000 coins!", "You dug out a Griffin Burrow! (2/10)");
+		Config.DianaData o = Diana.readLogs(logs);
+		same("reads old logs", "4 burrows, 1 chain, 2 mobs, 1000000 coins", o.total.burrows + " burrows, " + o.total.chains + " chain, " + o.total.mobs + " mobs, " + Math.round(o.total.coins) + " coins");
+		same("in order, over two events", "1 past, since Sphinx 1", o.past.size() + " past, since Sphinx " + o.since.get("Sphinx"));
+		run(() -> Diana.finish(o));
+		same("never swaps a longer count for a shorter one", 50L, get(mc -> Config.get().diana.total.burrows));
+		ctx.setScreen(SettingsScreen::new);
+		waitMs(400);
+		run(() -> ((SettingsScreen) Minecraft.getInstance().gui.screen()).show(14, false));
+		waitMs(400);
+		shot("diana-settings");
+		ctx.setScreen(() -> null);
+	}
+
+	/** Every /sz command that only shows something. */
+	private void commands() {
+		for (String c : new String[]{"flips", "stonks", "stonks test", "zealot", "gamble", "skills", "profit", "sinkers", "slayer", "sven", "highlight", "chat", "wp", "wp add Test spot", "dungeon", "calc 64*1.2m",
+				"session", "deaths", "p3", "dragons", "notes", "note Bob good tank", "notes", "bedtime 2h", "trophies", "rng", "luck", "route", "route preset", "coins", "mp", "check", "kuudra", "orders", "goal coins 100m", "goal",
+				"chests", "timer 10m Cake", "alarm 18:30 Jacob", "timers", "diana", "price overflux", "value", "status", "last", "glow", "settings"}) {
+			run(() -> Minecraft.getInstance().player.connection.sendCommand("sz " + c));
+			ctx.waitTicks(3);
+		}
+		waitMs(300);
+		shot("commands-end");
+		ctx.setScreen(() -> null);
+		run(() -> {
+			Waypoints.points.clear();
+			Config.get().timers.clear();
+		});
 	}
 
 	private void prices() {
@@ -207,13 +432,13 @@ public class SkyzenGameTest implements FabricClientGameTest {
 		ctx.waitTicks(3);
 		check("esc clears the search first", get(mc -> mc.gui.screen() instanceof SettingsScreen s && s.foundCount() == 0));
 		// every page opens and scrolls to the end
-		for (int[] p : new int[][]{{7, 0}, {8, 0}, {15, 0}, {15, 1}, {16, 0}}) {
+		for (int[] p : new int[][]{{7, 0}, {8, 0}, {15, 0}, {17, 0}, {17, 1}}) {
 			run(() -> screen(Minecraft.getInstance()).show(p[0], p[1] == 1));
 			waitMs(500);
 			shot("settings-page-" + p[0] + (p[1] == 1 ? "-end" : ""));
 		}
 		int pages = get(mc -> screen(mc).pageCount());
-		same("pages", 20, pages);
+		same("pages", 21, pages);
 		for (int i = 0; i < pages; i++) {
 			int n = i;
 			run(() -> screen(Minecraft.getInstance()).show(n, false));
@@ -247,7 +472,7 @@ public class SkyzenGameTest implements FabricClientGameTest {
 			mc.options.guiScale().set(3);
 			mc.resizeGui();
 		});
-		run(() -> screen(Minecraft.getInstance()).show(15, false));
+		run(() -> screen(Minecraft.getInstance()).show(17, false));
 		waitMs(300);
 		shot("settings-small");
 		run(() -> {
@@ -271,15 +496,16 @@ public class SkyzenGameTest implements FabricClientGameTest {
 
 	private void drops() {
 		long seq = get(mc -> Catches.seq);
+		int cards = get(mc -> DropCard.sessionCards);
 		say("RARE DROP! Potato (+245%\uE01A Magic Find)");
 		say("RARE DROP! You dug out a Griffin Feather!");
 		say("RARE DROP! Nurse Shark Tooth (+245%\uE01A Magic Find)");
 		say("CRAZY RARE DROP! You dropped 2x Compacted Moonflower!");
 		same("junk drops stay quiet", seq, get(mc -> Catches.seq));
-		same("and get no card", 0, get(mc -> DropCard.sessionCards));
+		same("and get no card", cards, get(mc -> DropCard.sessionCards));
 		say("CRAZY RARE DROP! (Overflux Capacitor) (+245%\uE01A Magic Find)");
 		same("a real one alerts", seq + 1, get(mc -> Catches.seq));
-		same("and gets a card", 1, get(mc -> DropCard.sessionCards));
+		same("and gets a card", cards + 1, get(mc -> DropCard.sessionCards));
 		waitMs(2600);
 		shot("drop-card");
 		say("\uE025 GREAT CATCH! You caught a Shimmering Light Hood!");

@@ -286,6 +286,7 @@ public final class Flips {
 
 	static String coins(double n) {
 		double a = Math.abs(n);
+		if (a >= 1e12) return trim(n / 1e12) + "T";
 		if (a >= 1e9) return trim(n / 1e9) + "B";
 		if (a >= 1e6) return trim(n / 1e6) + "M";
 		if (a >= 1e3) return trim(n / 1e3) + "k";

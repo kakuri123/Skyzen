@@ -164,6 +164,34 @@ public final class Config {
 		public int minute;
 	}
 
+	/** What a stretch of Diana digging came to: one event, one scratch card, or everything. */
+	public static final class DianaStats {
+		/** Which mayor's term (for events). */
+		public long id = -1;
+		public long burrows, chains, mobs, shares, cards;
+		/** Coins dug straight out of the ground. */
+		public double coins;
+		/** Time spent digging, breaks left out. */
+		public long activeMs;
+		public Map<String, Long> mobCounts = new LinkedHashMap<>();
+		public Map<String, Long> drops = new LinkedHashMap<>();
+	}
+
+	public static final class DianaData {
+		public DianaStats total = new DianaStats(), event = new DianaStats();
+		/** What's been dug since the last scratch card. */
+		public DianaStats card = new DianaStats();
+		public List<DianaStats> past = new ArrayList<>();
+		/** Rare mob → mobs since the last one. */
+		public Map<String, Long> since = new LinkedHashMap<>();
+		/** Most burrows an hour kept up for 10 minutes. */
+		public double bestPace;
+		public long cardNo;
+		public double bestCard;
+		/** What the last 50 cards were worth. */
+		public List<Double> cardValues = new ArrayList<>();
+	}
+
 	public static final class GambleStats {
 		public Activity dragons = new Activity();
 		public long eyesPlaced;
@@ -479,6 +507,18 @@ public final class Config {
 	/** "T5|Supplies" → best time for that phase in ms; "T5|Total" for the whole run. */
 	public Map<String, Long> kuudraPbs = new LinkedHashMap<>();
 
+	// ---------- Diana ----------
+	public boolean dianaOn = true;
+	public DianaData diana = new DianaData();
+	public Box dianaBox = new Box(0.74, 0.20);
+	/** Index into Diana.CARD_CHOICES. */
+	public int dianaCards = 2;
+	/** Your Tracking in percent: how much likelier rare mobs are for you (55 fits what Skyzen's first player got). */
+	public int dianaTracking = 55;
+
+	/** Boxes that would cover each other move down instead. */
+	public boolean hudStack = true;
+
 	/** The Crystal Nucleus slot machine for Divan runs. */
 	public boolean slotsEnabled = true;
 
@@ -693,6 +733,15 @@ public final class Config {
 			if (c.invBox == null) c.invBox = new Box(0.40, 0.48);
 			if (c.bzBox == null) c.bzBox = new Box(0.40, 0.34);
 			if (c.kuudraBox == null) c.kuudraBox = new Box(0.74, 0.06);
+			if (c.dianaBox == null) c.dianaBox = new Box(0.74, 0.20);
+			if (c.diana == null) c.diana = new DianaData();
+			DianaData dd = c.diana;
+			if (dd.total == null) dd.total = new DianaStats();
+			if (dd.event == null) dd.event = new DianaStats();
+			if (dd.card == null) dd.card = new DianaStats();
+			if (dd.past == null) dd.past = new ArrayList<>();
+			if (dd.since == null) dd.since = new LinkedHashMap<>();
+			if (dd.cardValues == null) dd.cardValues = new ArrayList<>();
 			if (c.bzOrders == null) c.bzOrders = new ArrayList<>();
 			c.bzOrders.removeIf(o -> o == null || o.name == null || o.price <= 0);
 			for (BzOrder o : c.bzOrders) if (o.id == null) o.id = "";
@@ -733,6 +782,7 @@ public final class Config {
 		c.invBox = new Box(0.40, 0.48);
 		c.bzBox = new Box(0.40, 0.34);
 		c.kuudraBox = new Box(0.74, 0.06);
+		c.dianaBox = new Box(0.74, 0.20);
 		c.goldorBox = new Box(0.02, 0.38);
 	}
 
