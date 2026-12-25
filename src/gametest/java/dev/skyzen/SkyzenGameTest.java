@@ -128,7 +128,7 @@ public class SkyzenGameTest implements FabricClientGameTest {
 	}
 
 	/** Which parts to run: "all", or a few by name while working on something. */
-	private static final String PARTS = "binder packs";
+	private static final String PARTS = "all";
 
 	private static boolean on(String part) {
 		return PARTS.equals("all") || List.of(PARTS.split(" ")).contains(part);
@@ -743,6 +743,11 @@ public class SkyzenGameTest implements FabricClientGameTest {
 		return (PackScreen) mc.gui.screen();
 	}
 
+	/** Packs waiting, leaving out the ones for cards (some more may unlock while this runs). */
+	private static int jobPacks(Minecraft mc) {
+		return Config.get().packs - (int) Config.get().packsFor.stream().filter(k -> !k.startsWith("set:")).count();
+	}
+
 	private static Packs.Pull pull(String id, int finish) {
 		return new Packs.Pull(Trophies.byId(id), finish, Packs.finish(id));
 	}
@@ -854,7 +859,7 @@ public class SkyzenGameTest implements FabricClientGameTest {
 		shot("packs-table");
 		click(get(mc -> packs(mc).swapAt(0)));
 		check("a job can be swapped once", get(mc -> !Config.get().jobs.get(0).kind.equals("burrows") && Config.get().jobs.get(0).swapped && !Jobs.swap(0)));
-		int left = get(mc -> Config.get().packs);
+		int left = get(SkyzenGameTest::jobPacks);
 		run(() -> packs(Minecraft.getInstance()).rig(List.of(pull("burrows_1k", 0), pull("jackpot", 1), pull("diana_mythic", 2))));
 		ripOpen("packs-ripping");
 		check("then it's open", get(mc -> packs(mc).phase()) != PackScreen.SEALED);
@@ -863,7 +868,7 @@ public class SkyzenGameTest implements FabricClientGameTest {
 		waitMs(500);
 		ctx.takeScreenshot("packs-rising");
 		check("and the cards are out", until(3000, mc -> packs(mc).phase() == PackScreen.CARDS));
-		same("that's one pack fewer", left - 1, get(mc -> Config.get().packs));
+		same("that's one pack fewer", left - 1, get(SkyzenGameTest::jobPacks));
 		waitMs(300);
 		shot("packs-face-down");
 		click(get(mc -> packs(mc).cardAt(0)));

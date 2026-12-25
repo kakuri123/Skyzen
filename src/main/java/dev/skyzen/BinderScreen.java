@@ -453,7 +453,7 @@ public class BinderScreen extends Screen {
 			TrophyCard.left(g, font, set.name(), 124, y + 4, 0.65f, set.colour());
 			TrophyCard.left(g, font, "Finishes pulled from packs", 124, 180, 0.65f, 0xFF9A94B0);
 			for (int f = 1; f < Packs.FINISHES.length; f++) {
-				TrophyCard.mid(g, font, String.valueOf(Packs.have(f)), 138 + (f - 1) * 34, 189, 0.95f, Packs.have(f) > 0 ? TrophyCard.tone(f, now) : 0xFF5F5975);
+				TrophyCard.mid(g, font, String.valueOf(Packs.exactly(f)), 138 + (f - 1) * 34, 189, 0.95f, Packs.exactly(f) > 0 ? TrophyCard.tone(f, now) : 0xFF5F5975);
 				TrophyCard.mid(g, font, f == 3 ? "Gold" : Packs.FINISHES[f], 138 + (f - 1) * 34, 199, 0.6f, 0xFF9A94B0);
 			}
 		} else TrophyCard.mid(g, font, "Your first card goes here. Go and get it!", PW / 2f, 148, 0.8f, 0xFF9A94B0);
@@ -536,7 +536,7 @@ public class BinderScreen extends Screen {
 		g.fill(x, y, x + PACKS[2], y + PACKS[3], over ? 0xFF4A3A70 : 0xFF2A2140);
 		g.fill(x, y, x + PACKS[2], y + 1, over ? 0xFFB08CFF : 0xFF5A4A80);
 		TrophyCard.tex(g, TrophyCard.ui(Config.get().goldPacks > 0 ? "pack_gold" : "pack"), x + 5, y - 2, 14, 19.6f, 0xFFFFFFFF);
-		TrophyCard.mid(g, font, n == 0 ? "Card packs" : n + (n == 1 ? " pack" : " packs") + " to open", x + 54, y + 4.5f, 0.8f, n > 0 ? 0xFFFFFFFF : 0xFF9A94B0);
+		TrophyCard.fit(g, font, n == 0 ? "Card packs" : n + (n == 1 ? " pack" : " packs") + " to open", x + 55, y + 8, 0.8f, 66, n > 0 ? 0xFFFFFFFF : 0xFF9A94B0);
 	}
 
 	private void covers(GuiGraphicsExtractor g, int mx, int my, long now) {

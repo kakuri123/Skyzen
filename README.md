@@ -2,7 +2,11 @@
 
 A client-side Fabric mod for Hypixel SkyBlock on Minecraft **26.2** and **26.3**.
 
-**New in 1.11.0:** you scratch the nucleus card yourself now. The geode comes up in the middle of your screen, you hold the drill, and the big one in the middle stays locked until the other six are open. [More below](#new-in-1110).
+**New in 1.12.0:** twice the cards. 63 new ones in seven new sets, nine of them secret, and **card packs** to rip open with shiny, rainbow, solid gold and void versions of your cards inside. Plus three jobs a day that pay in packs, and new covers for the binder. [More below](#new-in-1120).
+
+![Opening a card pack](docs/packs.png)
+
+**1.11.0:** you scratch the nucleus card yourself now. The geode comes up in the middle of your screen, you hold the drill, and the big one in the middle stays locked until the other six are open. [More below](#new-in-1110).
 
 **1.10.0:** nucleus runs get their own scratch card, with a meter that shows whether the run paid for itself. Plus a version for Minecraft 26.3. [More below](#new-in-1100).
 
@@ -52,7 +56,8 @@ A client-side Fabric mod for Hypixel SkyBlock on Minecraft **26.2** and **26.3**
 - **`/sz mp`**: your accessory bag summed up: magical power, which accessories need an enrichment, and which recombobulators give the most power per coin.
 - **Upgrades left**: weapon and armour tooltips list the cheap upgrades still missing (recombobulator, Hot Potato and Fuming books, Art of War or Peace) and what finishing it costs.
 - **Diana**: burrows an hour, chains, mobs since each rare one, luck, coins made, and scratch cards that scratch themselves off to show what your last 100 burrows were worth.
-- **Trophy cards and a binder**: 63 collectable cards with their own pictures, from your first slayer boss to 50,000 burrows, plus promo cards that are only out on special days.
+- **Trophy cards and a binder**: 126 collectable cards with their own pictures, from your first slayer boss to 50,000 burrows, plus promo cards that are only out on special days and nine secrets.
+- **Card packs and daily jobs**: every new card and every job gets you a pack to rip open, with shinier versions of the cards you own inside.
 - **Kuudra supplies**: every supply and fuel cell gets a box and a beam, green if no tentacle reaches it and red if one does. Empty drop-off piles are marked, then how far each is built. Tentacles get a ring showing how far they reach, and while you pick a supply up it tells you to STAND STILL or LOOK AWAY.
 - **Kuudra slam zones and boss**: fills in the floor a tentacle is about to slam, shouts MOVE! when you're standing in it and marks the nearest safe floor. Kuudra is outlined with his health, and in the Infernal lair it says which way to turn when he comes up. Every phase is timed against your best for that tier.
 - **Bazaar order watcher**: tells you when someone outbids your buy order or undercuts your sell offer, and by how much.
@@ -95,6 +100,41 @@ The first build downloads Minecraft and Fabric, so it takes a few minutes. When 
 Copy the Skyzen jar and Fabric API into your mods folder, and **delete the old Skyzen jar**. The version in the bottom left of `/sz` tells you which one is running. For the normal launcher, press Windows+R and type `%appdata%\.minecraft\mods`. For Prism, Modrinth or CurseForge, use that profile's own mods folder.
 
 If you used Flip Finder Link before, delete `flipfinder-link-*.jar`. Skyzen replaces it and takes over your settings and Stonks history.
+
+## New in 1.12.0
+
+### 63 more cards
+
+- **126 cards** now, in fourteen sets of nine. The new sets are **Bounties** (every slayer boss), **Dragon's Nest** (all seven dragons), **Deep End** (sea creatures and trophy fish), **The Hollows** (nucleus runs), **The Grind** (skills, days in a row, time played), **Money Moves** (bazaar, auctions, Stonks) and **Secrets**.
+- Anything Skyzen already knew about you counts straight away. New counts, like sea creatures and days in a row, start from this version.
+- The **Secrets** page only shows a hint for each card until you've found it. No, they're not explained here.
+- Completionist needs every card except promos and secrets.
+
+### Card packs (`/sz packs`)
+
+- You get a pack for **every card you unlock**, including all the ones you already had, and a **golden pack** for every set you finish.
+- **Rip it open yourself**: hold left click and drag across the top. The light that comes out gives a little away. Three cards come out face down; click them to turn them over. Space does it all for you.
+- Inside are three of the cards you own, and each can have a finish. The best one you've pulled is the one in your binder:
+
+| Finish | Chance for each card | In a golden pack |
+| --- | --- | --- |
+| Shiny | 1 in 8 | at least |
+| Rainbow | 1 in 30 | 1 in 10 |
+| Solid gold | 1 in 120 | 1 in 40 |
+| Void | 1 in 600 | 1 in 200 |
+
+- The last card in a pack is always Shiny or better, and a Rainbow or better is never more than 20 packs away. Ten cards you didn't need make another pack.
+- It's all yours and all free: nothing here touches your coins or your SkyBlock items. `/sz packs test` opens a pack that isn't kept.
+
+### Daily jobs
+
+- Three small jobs a day, picked from what you actually play: burrows while Diana is mayor, slayer bosses, profit, Zealots, sea creatures, dragons, Divan runs, dungeons, Kuudra or time played.
+- Each pays a pack, and all three pay a golden one. Don't like one? Swap it, once each. They're next to the packs, and you can switch them off in `/sz` → Skyzen.
+
+### New binder covers
+
+- Ten colours of leather. They unlock as you collect cards; pick one from the swatches under the first page.
+- The back of the binder keeps your **27** best drops now, up from 18.
 
 ## New in 1.11.0
 
@@ -259,7 +299,7 @@ When you die a card slides in with what killed you, your health over the last 12
 
 ### Trophies (`/sz binder`)
 
-63 collectable cards for things that happen while you play: a jackpot on the slot machine, a holo drop card, a rare drop on the dragon wheel, 50,000 burrows, a new Kuudra best, a mythic sea creature, a 100M session, playing at 3am, dying from full health in under a second, and more. See [Trophy cards](#trophy-cards) and [The binder](#the-binder-sz-binder). `/sz trophies list` puts them all in chat.
+126 collectable cards for things that happen while you play: a jackpot on the slot machine, a holo drop card, a rare drop on the dragon wheel, 50,000 burrows, a new Kuudra best, a mythic sea creature, a 100M session, playing at 3am, dying from full health in under a second, and more. See [Trophy cards](#trophy-cards) and [The binder](#the-binder-sz-binder). `/sz trophies list` puts them all in chat.
 
 ### Session Wrapped (`/sz wrapped`)
 
@@ -269,7 +309,7 @@ Your session as story slides: time played, coins made, best drop, bosses, Zealot
 
 | Page | What's there |
 | --- | --- |
-| Skyzen | **Turn everything off**, update notes, check what Skyzen can read, death recap and a test, new card notes, the trophy binder, Session Wrapped |
+| Skyzen | **Turn everything off**, update notes, check what Skyzen can read, death recap and a test, new card notes, the trophy binder, card packs, daily jobs, Session Wrapped |
 | HUD | **Move boxes**, keep boxes apart, background strength, accent colour, flip and Stonks boxes |
 | Alerts | Bazaar orders (filled, outbid, box), auctions, server restart, low health, their sound |
 | Chat | Chat cleaner, and every kind of spam it can hide |
@@ -680,6 +720,8 @@ Shows how many coins you're making for each skill, and overall.
 | `/sz deaths` | This session's deaths and your nemesis. `test` shows a sample recap |
 | `/sz binder` or `/sz trophies` | Your trophy cards and best pulls |
 | `/sz binder raids` | Opens it at a set (or `pulls`) |
+| `/sz packs` | Open your card packs, and see today's jobs |
+| `/sz packs test` | A pack that isn't kept |
 | `/sz trophies list` | Every trophy in chat, unlocked or not |
 | `/sz dragons` | Your last dragon fights and every drop's count |
 | `/sz note <player> [text \| clear]` | A note on a player, shown when they join your party or group. `/sz notes` lists them |

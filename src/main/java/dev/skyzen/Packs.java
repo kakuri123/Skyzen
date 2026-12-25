@@ -43,6 +43,13 @@ final class Packs {
 		return n;
 	}
 
+	/** How many of your cards have exactly this finish. */
+	static int exactly(int finish) {
+		int n = 0;
+		for (int f : Config.get().finishes.values()) if (f == finish) n++;
+		return n;
+	}
+
 	static int left() {
 		return Config.get().packs + Config.get().goldPacks;
 	}

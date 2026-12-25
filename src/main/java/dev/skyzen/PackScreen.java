@@ -359,9 +359,10 @@ public class PackScreen extends Screen {
 			s = test ? "Click to put it away" : n > 0 ? "Click for the next pack (" + n + " left)" : "That was your last one. Click to put it away";
 			if (!test) sub = madeOne ? "Ten spares: they've made you a new pack!" : "Spares: " + Config.get().spareCards + " of " + Packs.SPARES + " towards a free pack";
 		} else s = "";
+		if (phase == CARDS && flipAt[0] + flipAt[1] + flipAt[2] == 0) sub = "or Space for all of them";
 		TrophyCard.mid(g, font, s, 0, VH / 2f - 30, 1, 0xFFF3E8FF);
 		if (!sub.isEmpty()) TrophyCard.mid(g, font, sub, 0, VH / 2f - 18, 0.75f, madeOne ? 0xFFFFD34D : 0xFF9A94B0);
-		else if (phase == SEALED && !ripsItself) TrophyCard.mid(g, font, test ? "A test pack: nothing in it is kept" : "or press Space", 0, VH / 2f - 18, 0.75f, 0xFF8E88A6);
+		else if (phase == SEALED && rip == 0) TrophyCard.mid(g, font, test ? "A test pack: nothing in it is kept" : "or press Space", 0, VH / 2f - 18, 0.75f, 0xFF8E88A6);
 	}
 
 	private void empty(GuiGraphicsExtractor g) {
