@@ -24,7 +24,7 @@ import java.util.regex.Pattern;
  */
 public final class Updates {
 	static final String API = "https://api.github.com/repos/kakuri123/Skyzen/releases/latest", PAGE = "https://github.com/kakuri123/Skyzen/releases/latest";
-	private static final Pattern JAR = Pattern.compile("^skyzen-(\\d+(?:\\.\\d+)*)\\.jar$");
+	private static final Pattern JAR = Pattern.compile("^skyzen-(\\d+(?:\\.\\d+)*)(?:-mc(\\d+(?:\\.\\d+)*))?\\.jar$");
 	private static final long EVERY = 6 * 3_600_000L;
 	/** The newest version there is, empty until it's been looked up. */
 	static volatile String latest = "";
@@ -60,7 +60,7 @@ public final class Updates {
 			Config.save();
 			Trackers.chat(Component.literal("[SZ] Skyzen " + latest + " is out (you have " + SkyzenClient.VERSION + "). ").withStyle(ChatFormatting.GOLD)
 					.append(Component.literal("[GET IT]").withStyle(s -> s.withColor(ChatFormatting.GREEN).withBold(true).withClickEvent(new ClickEvent.OpenUrl(URI.create(PAGE)))
-							.withHoverEvent(new HoverEvent.ShowText(Component.literal("Opens the download page. Swap the new jar for the old one in your mods folder."))))));
+							.withHoverEvent(new HoverEvent.ShowText(Component.literal("Opens the download page. Get the jar for Minecraft " + SkyzenClient.MINECRAFT + " and swap it for the old one in your mods folder."))))));
 		}
 	}
 
@@ -80,13 +80,17 @@ public final class Updates {
 		});
 	}
 
-	/** The version in the release's jar name ("skyzen-1.7.0.jar"), or empty. */
+	/** The version in the release's jar name for this Minecraft ("skyzen-1.7.0.jar" is 26.2, "skyzen-1.10.0-mc26.3.jar" says), or empty. */
 	static String version(String json) {
+		return version(json, SkyzenClient.MINECRAFT);
+	}
+
+	static String version(String json, String minecraft) {
 		JsonObject o = JsonParser.parseString(json).getAsJsonObject();
 		if (!o.has("assets")) return "";
 		for (JsonElement e : o.getAsJsonArray("assets")) {
 			Matcher m = JAR.matcher(e.getAsJsonObject().get("name").getAsString());
-			if (m.matches()) return m.group(1);
+			if (m.matches() && minecraft.equals(m.group(2) == null ? "26.2" : m.group(2))) return m.group(1);
 		}
 		return "";
 	}

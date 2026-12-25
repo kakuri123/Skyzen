@@ -1,5 +1,6 @@
 package dev.skyzen;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -96,6 +97,7 @@ public class SkyzenGameTest implements FabricClientGameTest {
 			context.waitTicks(40);
 			cmd("gamerule send_command_feedback false");
 			cmd("time set noon");
+			if (on("keys")) keys();
 			if (on("look")) look();
 			if (on("commands")) commands();
 			if (on("hud")) hud();
@@ -128,6 +130,45 @@ public class SkyzenGameTest implements FabricClientGameTest {
 
 	private static boolean on(String part) {
 		return PARTS.equals("all") || List.of(PARTS.split(" ")).contains(part);
+	}
+
+	private static int carried(Minecraft mc, String id) {
+		int n = 0;
+		for (int i = 0; i < 36; i++) if (Prices.key(mc.player.getInventory().getItem(i)).equals(id)) n += mc.player.getInventory().getItem(i).getCount();
+		return n;
+	}
+
+	/** Real key presses and clicks, the things that change under a mod's feet between Minecraft versions. */
+	private void keys() {
+		run(() -> Config.get().dropGuard = true);
+		cmd("clear @p");
+		cmd("give @p diamond[custom_data={id:\"OVERFLUX_CAPACITOR\"},custom_name={text:\"Overflux Capacitor\"}] 3");
+		check("has something valuable to drop", until(3000, mc -> carried(mc, "OVERFLUX_CAPACITOR") == 3));
+		ctx.waitTicks(5);
+		ctx.getInput().pressKey(o -> o.keyDrop);
+		ctx.waitTicks(5);
+		same("the first Q is held back", 3, get(mc -> carried(mc, "OVERFLUX_CAPACITOR")));
+		ctx.getInput().pressKey(o -> o.keyDrop);
+		ctx.waitTicks(5);
+		same("the second one drops it", 2, get(mc -> carried(mc, "OVERFLUX_CAPACITOR")));
+		waitMs(4000);
+		// the same in a menu, with the mouse over the item
+		ctx.setScreen(() -> new net.minecraft.client.gui.screens.inventory.InventoryScreen(Minecraft.getInstance().player));
+		ctx.waitTicks(3);
+		double sc = get(mc -> (double) mc.getWindow().getGuiScale());
+		int[] slot = get(mc -> new int[]{(mc.gui.screen().width - 176) / 2 + 8 + 8, (mc.gui.screen().height - 166) / 2 + 142 + 8});
+		ctx.getInput().setCursorPos(slot[0] * sc, slot[1] * sc);
+		ctx.waitTicks(3);
+		int had = get(mc -> carried(mc, "OVERFLUX_CAPACITOR"));
+		ctx.getInput().pressKey(o -> o.keyDrop);
+		ctx.waitTicks(5);
+		same("held back in a menu too", had, get(mc -> carried(mc, "OVERFLUX_CAPACITOR")));
+		shot("keys-inventory");
+		ctx.setScreen(() -> null);
+		check("the settings and binder keys start with nothing set", get(mc -> SkyzenClient.settingsKey.isUnbound() && SkyzenClient.binderKey.isUnbound()));
+		check("O and V are set", get(mc -> SkyzenClient.openKey.getTranslatedKeyMessage().getString().equals("O") && SkyzenClient.valueKey.getTranslatedKeyMessage().getString().equals("V")));
+		cmd("clear @p");
+		run(() -> DropGuard.saved = 0);
 	}
 
 	/** A picture of everything Skyzen can put on screen. */
@@ -208,14 +249,14 @@ public class SkyzenGameTest implements FabricClientGameTest {
 		double sc = get(mc -> (double) mc.getWindow().getGuiScale());
 		ctx.getInput().setCursorPos((b[0] + 20) * sc, (b[1] + 6) * sc);
 		ctx.waitTicks(1);
-		ctx.getInput().holdMouse(0);
+		ctx.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		ctx.waitTicks(1);
 		ctx.getInput().setCursorPos((b[0] - 100) * sc, 162 * sc);
 		ctx.waitTicks(1);
 		ctx.getInput().setCursorPos((b[0] - 130) * sc, 160 * sc);
 		ctx.waitTicks(1);
 		shot("hud-drag");
-		ctx.getInput().releaseMouse(0);
+		ctx.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		ctx.waitTicks(1);
 		int[] after = get(mc -> Hud.bounds(mc.font, Config.get().dianaBox, Diana.hudLines(true), mc.gui.screen().width, mc.gui.screen().height));
 		check("dragging moves it", after[0] < b[0] - 60 && after[1] > b[1] + 60);
@@ -528,13 +569,13 @@ public class SkyzenGameTest implements FabricClientGameTest {
 		ctx.waitTicks(2);
 		waitMs(400);
 		shot("binder-zoom-locked");
-		ctx.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE);
+		ctx.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		ctx.waitTicks(2);
 		check("Esc puts it back and leaves the binder open", get(mc -> mc.gui.screen() instanceof BinderScreen b && !b.zoomed()));
 		waitMs(500);
 		for (int i = 2; i < BinderScreen.SPREADS; i++) {
 			int at = i;
-			ctx.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_RIGHT);
+			ctx.getInput().pressKey(InputConstants.KEY_RIGHT);
 			ctx.waitTicks(2);
 			same("right arrow turns to spread " + i, at, get(mc -> binder(mc).spread()));
 			waitMs(900);
@@ -672,7 +713,11 @@ public class SkyzenGameTest implements FabricClientGameTest {
 		check("meter: Critical VI is", Drops.onMeter(RngMeter.NEED.get("Sven Packmaster"), null, Drops.parse("VERY RARE DROP! (Critical VI)")));
 		check("meter: Hamster Wheel is too common", !Drops.onMeter(RngMeter.NEED.get("Sven Packmaster"), null, Drops.parse("VERY RARE DROP! (4x Hamster Wheel)")));
 		check("versions", Updates.newer("1.10.0", "1.9.2") && !Updates.newer("1.7.0", "1.7.0") && !Updates.newer("1.6.9", "1.7.0") && !Updates.newer("", "1.7.0"));
-		same("release version", "1.7.0", Updates.version("{\"assets\":[{\"name\":\"skyzen-1.7.0-sources.jar\"},{\"name\":\"skyzen-1.7.0.jar\"}]}"));
+		String both = "{\"assets\":[{\"name\":\"skyzen-1.7.0-sources.jar\"},{\"name\":\"skyzen-1.8.0-mc26.3.jar\"},{\"name\":\"skyzen-1.7.0.jar\"}]}";
+		same("release version on 26.2", "1.7.0", Updates.version(both, "26.2"));
+		same("release version on 26.3", "1.8.0", Updates.version(both, "26.3"));
+		same("no jar for this Minecraft", "", Updates.version(both, "26.4"));
+		same("knows which Minecraft it's for", net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("minecraft").orElseThrow().getMetadata().getVersion().getFriendlyString(), SkyzenClient.MINECRAFT);
 		check("search typos", SettingsScreen.near("kudra", "kuudra warning") && SettingsScreen.near("whele", "loot wheel") && !SettingsScreen.near("whale", "loot box"));
 		check("bazaar filled", Notify.BZ_FILLED.matcher("[Bazaar] Your Buy Order for 640x Hard Stone was filled! [Go To Orders]").matches());
 		check("mini-boss", SlayerTracker.MINIBOSS.matcher("SLAYER MINIBOSS! The Primordial Jockey spawned!").matches() && SlayerTracker.MINIBOSS.matcher("MINIBOSS! A Follower Soul spawned!").matches());
@@ -699,7 +744,7 @@ public class SkyzenGameTest implements FabricClientGameTest {
 		waitMs(200);
 		same("nothing found", 0, get(mc -> screen(mc).foundCount()));
 		shot("settings-search-none");
-		ctx.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE);
+		ctx.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		ctx.waitTicks(3);
 		check("esc clears the search first", get(mc -> mc.gui.screen() instanceof SettingsScreen s && s.foundCount() == 0));
 		// every page opens and scrolls to the end
@@ -759,7 +804,7 @@ public class SkyzenGameTest implements FabricClientGameTest {
 		double s = get(mc -> (double) mc.getWindow().getGuiScale());
 		ctx.getInput().setCursorPos(at[0] * s, at[1] * s);
 		ctx.waitTicks(1);
-		ctx.getInput().pressMouse(0);
+		ctx.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		ctx.waitTicks(2);
 	}
 

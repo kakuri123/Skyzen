@@ -1,6 +1,6 @@
 # Skyzen
 
-A client-side Fabric mod for Hypixel SkyBlock on Minecraft **26.2**.
+A client-side Fabric mod for Hypixel SkyBlock on Minecraft **26.2** and **26.3**.
 
 **New in 1.10.0:** nucleus runs get their own scratch card. A cracked geode slides in with seven crystal seals, a drill grinds them off one by one, and a meter shows whether the run paid for itself. [More below](#new-in-1100).
 
@@ -64,12 +64,19 @@ Skyzen never clicks, bids, buys or sells anything for you.
 
 ## What you need
 
-- Minecraft 26.2 with **Fabric Loader 0.19.5 or newer**
-- **Fabric API** for 26.2 in your mods folder too
+- Minecraft 26.2 with **Fabric Loader 0.19.5 or newer**, or Minecraft 26.3 with **Fabric Loader 0.20.1 or newer**
+- **Fabric API** for the same Minecraft version in your mods folder too
 
 ## Get the jar
 
-Every update is built automatically on GitHub, so there's nothing to build yourself. Open the repo's **Releases** page (https://github.com/kakuri123/Skyzen/releases); the newest build is at the top. Download the **skyzen-<version>.jar** under it.
+Every update is built automatically on GitHub, so there's nothing to build yourself. Open the repo's **Releases** page (https://github.com/kakuri123/Skyzen/releases); the newest build is at the top. Under it there's a jar for each Minecraft version:
+
+| Your Minecraft | Jar |
+| --- | --- |
+| 26.2 | `skyzen-<version>.jar` |
+| 26.3 | `skyzen-<version>-mc26.3.jar` |
+
+They have the same features. Put just the one for your version in that profile's mods folder; Fabric won't start the game with the wrong one.
 
 ### Building it yourself (optional)
 
@@ -79,7 +86,7 @@ You need **Java 25** (Temurin 25 JDK from https://adoptium.net). Open the folder
 cmd /k "gradlew.bat build && explorer build\libs"
 ```
 
-The first build downloads Minecraft and Fabric, so it takes a few minutes. When it says **BUILD SUCCESSFUL**, a folder opens with the jar in it.
+The first build downloads Minecraft and Fabric, so it takes a few minutes. When it says **BUILD SUCCESSFUL**, a folder opens with the jar in it. That's the 26.2 one; for 26.3 put `-Pmc=26.3` after `build`.
 
 ## Install
 
@@ -102,6 +109,7 @@ If you used Flip Finder Link before, delete `flipfinder-link-*.jar`. Skyzen repl
 
 ### Also
 
+- **Minecraft 26.3**: there's a jar for it now, with everything the 26.2 one has. Every update from here on comes for both.
 - Enchanted books from the loot bundle (Lapidary I, Fortune IV) count towards your profit now, and "+800 HOTM Exp" is no longer mistaken for an item.
 - **Pull the Lever** and **Jackpot!** can be unlocked on the scratch card as well as the slot machine.
 
@@ -690,7 +698,7 @@ Shows how many coins you're making for each skill, and overall.
 
 - **Build says it needs Java 25**: install Temurin 25 and open a new command window. If you have older Java too, type `set JAVA_HOME=C:\Program Files\Eclipse Adoptium\jdk-25...` (your folder name) before building.
 - **A feature does nothing**: type `/sz check` on SkyBlock. It lists what Skyzen can read; a red cross is the reason. Check the version in it is the one you just installed.
-- **Game crashes on start**: Fabric API for 26.2 is missing, or the profile isn't Fabric 26.2.
+- **Game crashes on start**: Fabric API is missing or for another Minecraft version, or it's the Skyzen jar for another Minecraft version (the 26.3 one ends in `-mc26.3`).
 - **The page says Game not connected**: newer Chrome and Edge ask to "access other apps and services on this device". Allow it, or use `/sz app`.
 - **Zealot box says "Turn on Bestiary or Pity in /widget"**: Hypixel only puts those numbers in the tab list if the widget is on. Type `/widget` and turn on Bestiary and Pity.
 - **Dice rolls aren't counted**: Skyzen spots rolls from your purse on the sidebar. Make sure the sidebar shows your Purse.
@@ -702,4 +710,4 @@ Shows how many coins you're making for each skill, and overall.
 
 ## Credits
 
-Built from the official Fabric example mod for 26.2 (CC0). Fish-bite detection follows the same "!!!" marker that Skyblocker uses, Bestiary, Pity and Skills tab lines and the skill XP action bar follow the formats SkyHanni reads, skill XP tables come from the NEU repo, and the sea creature spawn messages and rarities come from Skyblocker's list (github.com/SkyblockerMod/Skyblocker). Chat filter patterns, slayer, dungeon split and pet message texts follow Skyblocker's and SkyHanni's. RNG meter XP requirements come from the NEU repo (constants/rngscore.json), the RNG meter menu format from NEU, the 3× meter boost from the Hypixel wiki, route import formats from Skyblocker, the dragon item skins and colours from the NotEnoughUpdates item repo, the built-in foraging routes from M2AT, scripttkittyy and Kassumi_ (via waypointermod.com), the Kuudra slam floor colours, supply positions, safe spots and Elle's lines from Skyblocker's Kuudra helpers, the "moving or facing" rule from the Hypixel wiki, the tentacle's build and 20-block reach from Phantom Addons' measurements, the pile positions and build signs from Odin (BSD 3-Clause) and LinusAddons (MIT), and reading Kuudra's health in the lair from IQ (Apache-2.0). Nucleus loot odds come from the drop table on the Hypixel SkyBlock Wiki. Diana mob spawn weights are from Hypixel's October 2025 patch notes. Goldor terminal and lever positions and the class plan are the M7 Guides community's (via Stella's terms.json); the Storm and Goldor timings (PY 55 ticks, pad 20, lightning 520, Goldor 60, terminals 64) and counting server ticks from ping packets follow Odin (BSD 3-Clause). Data comes from Hypixel's public API, NotEnoughUpdates and SkyShards (MIT). MIT licence, see `LICENSE`.
+Built from the official Fabric example mod (CC0). Fish-bite detection follows the same "!!!" marker that Skyblocker uses, Bestiary, Pity and Skills tab lines and the skill XP action bar follow the formats SkyHanni reads, skill XP tables come from the NEU repo, and the sea creature spawn messages and rarities come from Skyblocker's list (github.com/SkyblockerMod/Skyblocker). Chat filter patterns, slayer, dungeon split and pet message texts follow Skyblocker's and SkyHanni's. RNG meter XP requirements come from the NEU repo (constants/rngscore.json), the RNG meter menu format from NEU, the 3× meter boost from the Hypixel wiki, route import formats from Skyblocker, the dragon item skins and colours from the NotEnoughUpdates item repo, the built-in foraging routes from M2AT, scripttkittyy and Kassumi_ (via waypointermod.com), the Kuudra slam floor colours, supply positions, safe spots and Elle's lines from Skyblocker's Kuudra helpers, the "moving or facing" rule from the Hypixel wiki, the tentacle's build and 20-block reach from Phantom Addons' measurements, the pile positions and build signs from Odin (BSD 3-Clause) and LinusAddons (MIT), and reading Kuudra's health in the lair from IQ (Apache-2.0). Nucleus loot odds come from the drop table on the Hypixel SkyBlock Wiki. Diana mob spawn weights are from Hypixel's October 2025 patch notes. Goldor terminal and lever positions and the class plan are the M7 Guides community's (via Stella's terms.json); the Storm and Goldor timings (PY 55 ticks, pad 20, lightning 520, Goldor 60, terminals 64) and counting server ticks from ping packets follow Odin (BSD 3-Clause). Data comes from Hypixel's public API, NotEnoughUpdates and SkyShards (MIT). MIT licence, see `LICENSE`.

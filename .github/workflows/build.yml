@@ -1,5 +1,5 @@
-# Builds the mod on every push and pull request. A push to the main branch also publishes the finished jar as the
-# repo's latest release, so it can be downloaded straight from the Releases page with no building on your PC:
+# Builds the mod for every Minecraft version in versions/ on every push and pull request. A push to the main branch also
+# publishes the finished jars (one per Minecraft version) as the repo's latest release, so it can be downloaded straight from the Releases page with no building on your PC:
 #   https://github.com/<you>/<repo>/releases/latest
 
 name: build
@@ -23,19 +23,31 @@ jobs:
           distribution: 'microsoft'
       - name: make gradle wrapper executable
         run: chmod +x ./gradlew
-      - name: build
-        run: ./gradlew build
+      - name: build for every Minecraft version
+        run: |
+          for f in versions/*.properties; do
+            mc=$(basename "$f" .properties)
+            echo "::group::Minecraft $mc"
+            ./gradlew build -Pmc=$mc
+            echo "::endgroup::"
+          done
+          ls -l build/libs
       - name: capture build artifacts
         uses: actions/upload-artifact@v7
         with:
           name: Artifacts
           path: build/libs/
-      - name: publish the jar as the latest release
+      - name: publish the jars as the latest release
         if: github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
           name: Skyzen (build ${{ github.run_number }})
-          body: Built from ${{ github.sha }}. Download the .jar below and put it in your mods folder.
+          body: |
+            Download the jar for your Minecraft version and put it in your mods folder:
+            - **Minecraft 26.2**: the one with nothing after the version, like `skyzen-1.10.0.jar`
+            - **Minecraft 26.3**: the one ending in `-mc26.3.jar`
+
+            Built from ${{ github.sha }}.
           make_latest: true
           files: build/libs/*.jar

@@ -1,4 +1,5 @@
-# Work branches only: runs the in-game tests and puts the screenshots on the test-shots branch.
+# Work branches only: runs the in-game tests on every Minecraft version and puts the screenshots on the
+# test-shots-<version> branches.
 name: preview
 on:
   push:
@@ -7,6 +8,11 @@ permissions:
   contents: write
 jobs:
   gametest:
+    strategy:
+      fail-fast: false
+      matrix:
+        mc: ['26.2', '26.3']
+    name: gametest ${{ matrix.mc }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -18,17 +24,23 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       - run: chmod +x ./gradlew
       - name: compile
-        run: ./gradlew compileJava compileGametestJava --console=plain
+        run: ./gradlew compileJava compileGametestJava -Pmc=${{ matrix.mc }} --continue --console=plain
+      # 26.3 opens its window with SDL, which wants a kind of screen the runner's virtual display only has through EGL
+      - name: graphics for the virtual display
+        run: sudo apt-get update -q && sudo apt-get install -y -q libegl1 libegl-mesa0 libgl1-mesa-dri
       - name: game tests
         id: tests
-        run: xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClientGameTest --console=plain
+        timeout-minutes: 14
+        env:
+          SDL_VIDEO_FORCE_EGL: '1'
+        run: xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClientGameTest -Pmc=${{ matrix.mc }} --console=plain
       - name: collect
         if: always()
         run: |
           mkdir -p /tmp/out
           find . -path ./.git -prune -o -name '*.png' -path '*creenshot*' -print -exec cp {} /tmp/out/ \; || true
           find . -name 'latest.log' -exec cp {} /tmp/out/latest.log \; || true
-          cd /tmp/out && git init -q -b test-shots && git config user.name ci && git config user.email ci@localhost
+          cd /tmp/out && git init -q -b shots && git config user.name ci && git config user.email ci@localhost
           echo "${{ github.sha }}" > sha.txt
           git add -A && git commit -q -m shots
-          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" test-shots
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" shots:test-shots-${{ matrix.mc }}

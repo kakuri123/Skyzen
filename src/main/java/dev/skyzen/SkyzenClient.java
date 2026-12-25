@@ -26,7 +26,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Util;
 import net.minecraft.world.inventory.Slot;
 import dev.skyzen.mixin.ContainerScreenAccessor;
 import org.slf4j.Logger;
@@ -63,6 +62,9 @@ public class SkyzenClient implements ClientModInitializer {
 	/** This build's version, from fabric.mod.json (which gets it from gradle.properties). */
 	public static final String VERSION = net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer(MOD_ID)
 			.map(m -> m.getMetadata().getVersion().getFriendlyString()).orElse("dev");
+	/** The Minecraft version this jar was built for ("26.2"), written into fabric.mod.json by the build. */
+	public static final String MINECRAFT = net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer(MOD_ID)
+			.map(c -> c.getMetadata().getCustomValue("skyzen:minecraft")).map(v -> v.getAsString()).orElse("26.2");
 	static final LinkServer SERVER = new LinkServer();
 	static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "main"));
 	/** One key press opens the newest flip. Change it in Options > Controls > Key Binds > Skyzen. */
@@ -82,10 +84,10 @@ public class SkyzenClient implements ClientModInitializer {
 		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> SERVER.stop());
 
 		openKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skyzen.open_latest", InputConstants.KEY_O, CATEGORY));
-		settingsKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skyzen.settings", -1, CATEGORY));
-		binderKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skyzen.binder", -1, CATEGORY));
+		settingsKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skyzen.settings", InputConstants.UNKNOWN.getValue(), CATEGORY));
+		binderKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skyzen.binder", InputConstants.UNKNOWN.getValue(), CATEGORY));
 		valueKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skyzen.value", InputConstants.KEY_V, CATEGORY));
-		waypointKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skyzen.waypoint", -1, CATEGORY));
+		waypointKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skyzen.waypoint", InputConstants.UNKNOWN.getValue(), CATEGORY));
 		// rare catch alerts read chat (sea creature spawn messages, rare drops, trophy fish...)
 		Catches.load();
 		// and so do the trackers (Special Zealots, Summoning Eyes, dragon kills, dice, nucleus loot, Kuudra...). Skyzen reads
@@ -780,7 +782,7 @@ public class SkyzenClient implements ClientModInitializer {
 	}
 
 	static void browse(String url) {
-		CompletableFuture.runAsync(() -> Util.getPlatform().openUri(url)).exceptionally(e -> {
+		CompletableFuture.runAsync(() -> Compat.openUri(url)).exceptionally(e -> {
 			LOGGER.warn("[Skyzen] Could not open the browser", e);
 			return null;
 		});

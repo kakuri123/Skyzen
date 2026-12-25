@@ -9,7 +9,7 @@
 		"EntityGlowMixin",
 		"EntityRendererGlowMixin",
 		"HudTitleMixin",
-		"LocalPlayerDropMixin",
+		"DropMixin",
 		"MarkerLivingMixin",
 		"MarkerShulkerMixin",
 		"ServerTickMixin",

@@ -13,9 +13,12 @@
 	"mixins": [
 		"skyzen.mixins.json"
 	],
+	"custom": {
+		"skyzen:minecraft": "${minecraft}"
+	},
 	"depends": {
-		"fabricloader": ">=0.19.5",
-		"minecraft": "~26.2",
+		"fabricloader": ">=${loader}",
+		"minecraft": "~${minecraft}",
 		"java": ">=25",
 		"fabric-api": "*"
 	}

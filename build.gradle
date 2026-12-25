@@ -2,6 +2,14 @@ plugins {
 	id 'net.fabricmc.fabric-loom' version "${loom_version}"
 }
 
+// one codebase, one jar per Minecraft version: src/main is shared, src/mc<version> has the few things that differ
+def target = new Properties()
+target.load(new StringReader(providers.fileContents(layout.projectDirectory.file("versions/${mc}.properties")).asText.get()))
+sourceSets.main.java.srcDir "src/mc${mc}/java"
+
+// every hook into the game must land: without this a renamed method would just quietly switch a feature off
+loom.runs.configureEach { property 'mixin.debug.countInjections', 'true' }
+
 // tests that start the real game: ./gradlew runClientGameTest
 fabricApi {
 	configureTests {
@@ -14,16 +22,16 @@ fabricApi {
 }
 
 dependencies {
-	minecraft "com.mojang:minecraft:${project.minecraft_version}"
-	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
-	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	minecraft "com.mojang:minecraft:${target.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${target.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${target.fabric_api_version}"
 }
 
 processResources {
-	def version = project.version
-	inputs.property "version", version
+	def values = ["version": project.version, "minecraft": target.minecraft_version, "loader": target.loader_version]
+	inputs.properties values
 	filesMatching("fabric.mod.json") {
-		expand "version": version
+		expand values
 	}
 }
 
@@ -37,6 +45,7 @@ java {
 }
 
 jar {
+	archiveVersion = "${project.version}${target.jar_suffix}"
 	def projectName = project.name
 	inputs.property "projectName", projectName
 	from("LICENSE") {

@@ -463,7 +463,7 @@ public class SettingsScreen extends Screen {
 				new Choice("Waypoints last", () -> "Then they disappear.", () -> c.wpExpire, v -> c.wpExpire = v, () -> Waypoints.EXPIRE_CHOICES, null),
 				new Action("Share my spot", () -> "Puts your coordinates in party chat.", () -> "Send", () -> Waypoints.share("")))));
 		pages.add(new Page("", "Commands", "?", "Everything you can type. All of it starts with /sz.", List.of(
-				new Info("Skyzen", () -> "SkyBlock helper for Minecraft 26.2.", () -> "v" + SkyzenClient.VERSION),
+				new Info("Skyzen", () -> "SkyBlock helper for Minecraft " + SkyzenClient.MINECRAFT + ".", () -> "v" + SkyzenClient.VERSION),
 				new Info("/sz", () -> "Opens this window.", () -> ""),
 				new Info("/sz flips", () -> "Top flips in chat. O opens the newest.", () -> ""),
 				new Info("/sz hud", () -> "Move and resize the HUD boxes.", () -> ""),
