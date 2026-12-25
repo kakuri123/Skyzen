@@ -39,6 +39,7 @@ public final class DropGuard {
 		armedId = id;
 		armedAt = now;
 		saved++;
+		Trophies.unlock("mo_guard");
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player != null) mc.player.sendOverlayMessage(Component.literal("Kept " + Stonks.clean(st.getHoverName().getString()) + " (worth " + Flips.coins(worth) + ") · press Q again to drop it")
 				.withStyle(ChatFormatting.GOLD));

@@ -350,6 +350,9 @@ public final class Gamble {
 				if (c.gambleChat) Trackers.chat(Component.literal("[SZ] Divan run: ").withStyle(ChatFormatting.GOLD)
 						.append(Component.literal("cost " + Flips.coins(cost) + ", loot " + Flips.coins(made) + " → ").withStyle(ChatFormatting.GRAY))
 						.append(Component.literal(Stonks.signed(profit)).withStyle(profit >= 0 ? ChatFormatting.GREEN : ChatFormatting.RED)));
+				if (cost > 0 && profit > 0) Trophies.unlock("nu_paid");
+				if (cost > 0 && made < cost * 0.35) Trophies.unlock("nu_bottom");
+				for (String id : loot.keySet()) if (id.startsWith("FLAWLESS_")) Trophies.unlock("nu_flawless");
 				if (loot.containsKey("DIVAN_ALLOY")) Catches.addEvent("gamble", "DIVAN'S ALLOY!", "From your Divan run", 5);
 			});
 			a.spent += cost;

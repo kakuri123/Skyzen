@@ -21,7 +21,7 @@ final class TrophyCard {
 	static final int W = 92, H = 107, PW = 84, PH = 63;
 	/** How long a picture takes to develop. */
 	static final long DEVELOP = 1700;
-	static final String[] FRAMES = {"frame_bronze", "frame_silver", "frame_gold", "frame_diamond", "frame_promo"};
+	static final String[] FRAMES = {"frame_bronze", "frame_silver", "frame_gold", "frame_diamond", "frame_promo", "frame_secret"};
 	private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ROOT);
 
 	private TrophyCard() {
@@ -29,6 +29,11 @@ final class TrophyCard {
 
 	static Identifier art(String id) {
 		return Identifier.fromNamespaceAndPath("skyzen", "textures/gui/cards/" + id + ".png");
+	}
+
+	/** The same picture in grey, for the finishes that are one colour all over. */
+	private static Identifier plain(String id) {
+		return Identifier.fromNamespaceAndPath("skyzen", "textures/gui/cards/plain/" + id + ".png");
 	}
 
 	static Identifier ui(String name) {
@@ -61,36 +66,76 @@ final class TrophyCard {
 	 * tier. shine: where the light is, -1 to 1, or NaN to let it wander.
 	 */
 	static void draw(GuiGraphicsExtractor g, Font font, Trophies.Trophy t, boolean got, float dev, float alpha, long now, boolean big, float shine) {
+		draw(g, font, t, got, dev, alpha, now, big, shine, got ? Packs.finish(t.id()) : 0);
+	}
+
+	/** finish: index into Packs.FINISHES. */
+	static void draw(GuiGraphicsExtractor g, Font font, Trophies.Trophy t, boolean got, float dev, float alpha, long now, boolean big, float shine, int finish) {
 		int col = Trophies.TIER_COLOURS[t.tier()];
+		boolean secret = !got && t.tier() == Trophies.SECRET;
 		var pose = g.pose();
 		pose.pushMatrix();
 		pose.translate(-W / 2f, -H / 2f);
 		tex(g, ui("shadow"), -12, -12, W + 24, H + 24, a(0xFFFFFFFF, 0.7f * alpha));
 		g.fill(3, 3, W - 3, 68, a(0xFF0B0A12, alpha));
-		tex(g, art(t.id()), 4, 4, PW, PH, a(got ? 0xFFFFFFFF : 0xFF2A2640, alpha * (got ? 1 : 0.75f)));
+		if (secret) tex(g, ui("hidden"), 4, 4, PW, PH, a(0xFFFFFFFF, alpha));
+		else if (finish >= 3) tex(g, plain(t.id()), 4, 4, PW, PH, a(finish == 3 ? 0xFFFFE070 : 0xFFB48CFF, alpha));
+		else tex(g, art(t.id()), 4, 4, PW, PH, a(got ? 0xFFFFFFFF : 0xFF2A2640, alpha * (got ? 1 : 0.75f)));
+		if (finish > 0) foil(g, finish, t.id().hashCode(), now, alpha * Math.max(0, dev * 2 - 1));
 		if (got && dev < 1) film(g, t.id().hashCode(), dev, big ? 4 : 6, col, alpha);
-		tex(g, ui(got ? FRAMES[t.tier()] : "frame_locked"), 0, 0, W, H, a(0xFFFFFFFF, alpha));
+		int metal = finish == 2 ? DropCard.mix(DropCard.hue((now + (t.id().hashCode() & 0xFFFF)) % 4000 / 4000f), 0xFFFFFFFF, 0.25f) : finish == 4 ? DropCard.mix(0xFF6A3AE0, 0xFFD0A8FF, 0.5f + 0.5f * (float) Math.sin(now / 420.0)) : 0xFFFFFFFF;
+		tex(g, ui(!got ? "frame_locked" : finish == 3 ? "frame_gold" : finish > 0 && finish != 1 ? "frame_plain" : FRAMES[t.tier()]), 0, 0, W, H, a(metal, alpha));
 		float words = got ? Math.max(0, Math.min(1, (dev - 0.55f) / 0.35f)) : 1;
 		// name
-		fit(g, font, t.name(), W / 2f, 74.6f, 0.72f, big ? 80 : 84, a(got ? 0xFFFFFFFF : 0xFF8B86A0, alpha * words));
+		fit(g, font, Trophies.name(t), W / 2f, 74.6f, 0.72f, big ? 80 : 84, a(got ? 0xFFFFFFFF : 0xFF8B86A0, alpha * words));
 		Trophies.Progress p = got ? null : t.now();
 		if (big) {
-			List<String> how = DropCard.wrap(font, t.how(), 80 / 0.5f);
+			List<String> how = DropCard.wrap(font, Trophies.how(t), 80 / 0.5f);
 			float y = how.size() > 1 ? 82.6f : 85.4f;
 			for (int i = 0; i < Math.min(2, how.size()); i++) mid(g, font, how.get(i), W / 2f, y + i * 5.4f, 0.5f, a(got ? 0xFFD9D4E8 : 0xFFA9A3BE, alpha * words));
 			if (p != null) bar(g, 7, 94.6f, W - 14, 2, p.part(), col, alpha);
 			left(g, font, String.format(Locale.ROOT, "%03d/%03d", Trophies.ALL.indexOf(t) + 1, Trophies.ALL.size()), 6.5f, 98.2f, 0.42f, a(0xFF8E88A6, alpha * words));
-			right(g, font, got ? Trophies.TIERS[t.tier()].toUpperCase(Locale.ROOT) : p != null ? p.text() : "LOCKED", W - 6.5f, 98.2f, 0.42f, a(got ? col : 0xFF8E88A6, alpha * words));
+			right(g, font, got ? tier(t, finish).toUpperCase(Locale.ROOT) : p != null ? p.text() : secret ? "SECRET" : "LOCKED", W - 6.5f, 98.2f, 0.42f, a(got ? finish > 0 ? tone(finish, now) : col : secret ? col : 0xFF8E88A6, alpha * words));
 		} else if (got) {
-			mid(g, font, Trophies.TIERS[t.tier()], W / 2f, 83.6f, 0.68f, a(col, alpha * words));
+			fit(g, font, tier(t, finish), W / 2f, 86.4f, 0.68f, 84, a(finish > 0 ? tone(finish, now) : col, alpha * words));
 			mid(g, font, day(Config.get().trophies.getOrDefault(t.id(), now)), W / 2f, 93.2f, 0.68f, a(0xFF8E88A6, alpha * words));
 		} else if (p != null) {
 			mid(g, font, p.text(), W / 2f, 84, 0.68f, a(0xFFA9A3BE, alpha));
 			bar(g, 9, 94, W - 18, 3, p.part(), col, alpha);
-		} else mid(g, font, t.tier() == Trophies.PROMO ? "Special day" : Trophies.TIERS[t.tier()], W / 2f, 88, 0.68f, a(0xFF6B6680, alpha));
-		if (!got) mid(g, font, "?", W / 2f, 24, 2.6f, a(0x66FFFFFF, alpha));
-		else if (dev >= 1) shine(g, t.tier(), t.id().hashCode(), now, shine, alpha);
+		} else mid(g, font, t.tier() == Trophies.PROMO ? "Special day" : Trophies.TIERS[t.tier()], W / 2f, 88, 0.68f, a(secret ? 0xFF3E9A74 : 0xFF6B6680, alpha));
+		if (!got && !secret) mid(g, font, "?", W / 2f, 24, 2.6f, a(0x66FFFFFF, alpha));
+		else if (got && dev >= 1) shine(g, finish == 1 || finish == 3 ? Math.max(2, t.tier()) : t.tier(), t.id().hashCode(), now, shine, alpha);
 		pose.popMatrix();
+	}
+
+	private static String tier(Trophies.Trophy t, int finish) {
+		return (finish > 0 ? Packs.FINISHES[finish] + " · " : "") + Trophies.TIERS[t.tier()];
+	}
+
+	/** A finish's colour; Rainbow's goes round. */
+	static int tone(int finish, long now) {
+		return finish == 2 ? DropCard.mix(DropCard.hue(now % 4000 / 4000f), 0xFFFFFFFF, 0.3f) : Packs.COLOURS[finish];
+	}
+
+	/** What a finish puts over the picture. */
+	private static void foil(GuiGraphicsExtractor g, int finish, int seed, long now, float alpha) {
+		if (alpha <= 0.02f) return;
+		float t = (now + (seed & 0xFFFF)) % 60_000 / 60_000f, us = PW / 60f, vs = PH / 60f;
+		switch (finish) {
+			case 1 -> {   // sparkles drifting across, twinkling
+				tex(g, ui("sparkle"), 4, 4, PW, PH, t * 4, t * 3, us, vs, a(0xFFFFFFFF, (0.62f + 0.38f * (float) Math.sin(now / 260.0)) * alpha));
+				tex(g, ui("sparkle"), 4, 4, PW, PH, 0.5f - t * 3 + 3, t * 5, us, vs, a(0xFFCFE9FF, (0.62f - 0.38f * (float) Math.sin(now / 260.0)) * alpha));
+			}
+			case 2 -> {
+				tex(g, ui("holo"), 4, 4, PW, PH, t * 20 % 1 * 0.5f, 0, 0.5f, 1, a(0xFFFFFFFF, 0.8f * alpha));
+				tex(g, ui("sparkle"), 4, 4, PW, PH, t * 4, t * 3, us, vs, a(0xFFFFFFFF, 0.6f * alpha));
+			}
+			case 3 -> tex(g, ui("sparkle"), 4, 4, PW, PH, t * 3, t * 2, us, vs, a(0xFFFFF6C8, (0.45f + 0.3f * (float) Math.sin(now / 340.0)) * alpha));
+			default -> {   // two layers of stars going past at different speeds
+				tex(g, ui("stars"), 4, 4, PW, PH, t * 6, t * 2, us, vs, a(0xFFFFFFFF, alpha));
+				tex(g, ui("stars"), 4, 4, PW, PH, t * 14, 0.3f + t * 5, us * 0.6f, vs * 0.6f, a(0xFFE0C0FF, 0.7f * alpha));
+			}
+		}
 	}
 
 	/** The light on a finished card, over a card drawn from (0, 0). */

@@ -1246,6 +1246,7 @@ public final class LootWheel {
 
 	/** A test spin: a random dragon (or the one named) and a random drop. */
 	static void test(String dragon) {
+		Trophies.tested();
 		String t = dragon == null || dragon.isBlank() ? TYPES[RNG.nextInt(TYPES.length)] : cap(dragon.strip());
 		boolean known = false;
 		for (String x : TYPES) known |= x.equals(t);
