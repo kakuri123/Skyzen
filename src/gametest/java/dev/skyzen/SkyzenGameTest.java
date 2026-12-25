@@ -100,6 +100,7 @@ public class SkyzenGameTest implements FabricClientGameTest {
 			if (on("commands")) commands();
 			if (on("hud")) hud();
 			if (on("diana")) diana();
+			if (on("nucleus")) nucleus();
 			if (on("binder")) binder();
 			if (on("main")) {
 			settings();
@@ -324,6 +325,96 @@ public class SkyzenGameTest implements FabricClientGameTest {
 		ctx.setScreen(() -> null);
 	}
 
+	// ---------- nucleus scratch cards ----------
+
+	/** A loot bundle the way Hypixel prints it, with another mod's line in the middle. */
+	private void bundle(String... loot) {
+		say("\u2726 You placed the Topaz Crystal!");
+		say("\u25AC".repeat(64));
+		say("  CRYSTAL NUCLEUS LOOT BUNDLE ");
+		say("");
+		say("  REWARDS");
+		for (String l : loot) say("    " + l);
+		say("[SkyHanni] Profit for Crystal Nucleus Run: -829k");
+		say("\u25AC".repeat(64));
+		say("Pick it up near the Nucleus Vault!");
+	}
+
+	private void nucleus() {
+		run(() -> {
+			Config c = Config.get();
+			c.gamble.nucleus = new Config.Activity();
+			c.nucleusShow = 0;
+			for (Trophies.Trophy t : Trophies.ALL) if (!t.id().equals("first_spin") && !t.id().equals("jackpot")) c.trophies.putIfAbsent(t.id(), 1L);
+			c.trophies.remove("first_spin");
+			c.trophies.remove("jackpot");
+			Trophies.clearNotes();
+		});
+		bundle("Pickonimbus 2000", "\uE0A1 Fine Amber Gemstone", "\uE0A2 Fine Amethyst Gemstone", "\u2618 Fine Jade Gemstone", " Fine Jasper Gemstone", " Fine Ruby Gemstone", " Fine Sapphire Gemstone", " Fine Topaz Gemstone x2",
+				" Flawed Amber Gemstone x6", " Flawed Jade Gemstone x36", " Flawed Topaz Gemstone x86", "+800 HOTM Exp", "Enchanted Book (Lapidary I)", "Prehistoric Egg");
+		check("a nucleus run deals a card", until(2000, mc -> NucleusCard.busy()));
+		double worth = 55_000 + 31_000 + 29_000 + 33_000 + 190_000 + 30_000 + 30_000 + 68_000 + 2_400 + 14_400 + 36_120 + 48_000;
+		same("worth what's in it", Math.round(worth), get(mc -> Math.round(NucleusCard.total())));
+		same("seven seals", 7, get(mc -> NucleusCard.finds().size()));
+		same("the best one is in the middle", "Fine Jasper", get(mc -> NucleusCard.finds().get(6).name()));
+		check("the XP isn't loot", get(mc -> Config.get().gamble.nucleus.items.keySet().stream().noneMatch(k -> k.contains("Exp") || k.contains("Pick it") || k.contains("Profit"))));
+		check("the book is", get(mc -> Config.get().gamble.nucleus.items.containsKey("ENCHANTMENT_LAPIDARY_1")));
+		same("counted once", 1L, get(mc -> Config.get().gamble.nucleus.done));
+		waitMs(150);
+		shot("nucleus-start");
+		waitMs(1000);
+		shot("nucleus-drilling");
+		waitMs(1750);
+		shot("nucleus-last");
+		waitMs(2300);
+		shot("nucleus-loss");
+		check("and gives the card for it", get(mc -> Trophies.has("first_spin") && !Trophies.has("jackpot")));
+		check("then it goes away", until(9000, mc -> !NucleusCard.busy()));
+		bundle("Divan Fragment x2", " Fine Jasper Gemstone x2", "Jaderald", "Treasurite x10", " Flawed Topaz Gemstone x86", "Recall Potion", "Gemstone Powder x3,200");
+		until(2000, mc -> NucleusCard.busy());
+		waitMs(6200);
+		shot("nucleus-profit");
+		until(9000, mc -> !NucleusCard.busy());
+		bundle("Divan's Alloy", "Quick Claw", " Fine Jasper Gemstone", " Fine Topaz Gemstone", " Fine Ruby Gemstone", " Flawed Topaz Gemstone x12", "+800 HOTM Exp");
+		until(2000, mc -> NucleusCard.busy());
+		waitMs(3500);
+		shot("nucleus-tease");
+		waitMs(1500);
+		shot("nucleus-burst");
+		waitMs(1400);
+		shot("nucleus-jackpot");
+		check("a jackpot counts", get(mc -> Trophies.has("jackpot") && NucleusCard.sessionJackpots == 1));
+		until(9000, mc -> !NucleusCard.busy());
+		same("odds of an Alloy", 1063L, NucleusCard.oneIn("DIVAN_ALLOY"));
+		run(() -> Config.get().nucleusShow = 1);
+		bundle("Divan Fragment", " Fine Jasper Gemstone", " Fine Topaz Gemstone");
+		check("or the slot machine, if you'd rather", until(2000, mc -> SlotMachine.phase != 0) && get(mc -> !NucleusCard.busy()));
+		until(12_000, mc -> SlotMachine.phase == 0);
+		run(() -> Config.get().nucleusShow = 3);
+		bundle("Divan Fragment", " Fine Jasper Gemstone");
+		waitMs(500);
+		check("or nothing", get(mc -> SlotMachine.phase == 0 && !NucleusCard.busy()));
+		same("all of them counted", 5L, get(mc -> Config.get().gamble.nucleus.done));
+		run(() -> Config.get().nucleusShow = 0);
+		ctx.getInput().resizeWindow(1920, 1080);
+		run(() -> {
+			Minecraft.getInstance().options.guiScale().set(3);
+			Minecraft.getInstance().resizeGui();
+			NucleusCard.test();
+		});
+		waitMs(5800);
+		shot("nucleus-big");
+		until(9000, mc -> !NucleusCard.busy());
+		ctx.getInput().resizeWindow(1280, 720);
+		run(() -> {
+			Minecraft.getInstance().options.guiScale().set(2);
+			Minecraft.getInstance().resizeGui();
+			Config.get().trophies.clear();
+			Config.get().gamble.nucleus = new Config.Activity();
+			Trophies.clearNotes();
+		});
+	}
+
 	// ---------- trophy cards and the binder ----------
 
 	private static List<String> promos(String when) {
@@ -501,7 +592,7 @@ public class SkyzenGameTest implements FabricClientGameTest {
 	/** Every /sz command that only shows something. */
 	private void commands() {
 		for (String c : new String[]{"flips", "stonks", "stonks test", "zealot", "gamble", "skills", "profit", "sinkers", "slayer", "sven", "highlight", "chat", "wp", "wp add Test spot", "dungeon", "calc 64*1.2m",
-				"session", "deaths", "p3", "dragons", "notes", "note Bob good tank", "notes", "bedtime 2h", "trophies list", "trophies", "binder raids", "rng", "luck", "route", "route preset", "coins", "mp", "check", "kuudra", "orders", "goal coins 100m", "goal",
+				"session", "nucleus", "deaths", "p3", "dragons", "notes", "note Bob good tank", "notes", "bedtime 2h", "trophies list", "trophies", "binder raids", "rng", "luck", "route", "route preset", "coins", "mp", "check", "kuudra", "orders", "goal coins 100m", "goal",
 				"chests", "timer 10m Cake", "alarm 18:30 Jacob", "timers", "diana", "price overflux", "value", "status", "last", "glow", "settings"}) {
 			run(() -> Minecraft.getInstance().player.connection.sendCommand("sz " + c));
 			ctx.waitTicks(3);
@@ -523,7 +614,12 @@ public class SkyzenGameTest implements FabricClientGameTest {
 			Object[][] p = {{"POTATO_ITEM", "Potato", 3.0}, {"GRIFFIN_FEATHER", "Griffin Feather", 9_000.0}, {"NURSE_SHARK_TOOTH", "Nurse Shark Tooth", 4_000.0},
 					{"FINE_CITRINE_GEM", "Fine Citrine Gemstone", 40_000.0}, {"OVERFLUX_CAPACITOR", "Overflux Capacitor", 21_000_000.0}, {"HAMSTER_WHEEL", "Hamster Wheel", 21_000.0},
 					{"COMPACTED_MOONFLOWER", "Compacted Moonflower", 60_000.0}, {"ENCHANTMENT_ULTIMATE_CHIMERA_1", "", 98_000_000.0}, {"DAEDALUS_STICK", "Daedalus Stick", 3_400_000.0},
-					{"ENCHANTMENT_CRITICAL_6", "", 300_000.0}, {"SUMMONING_EYE", "Summoning Eye", 700_000.0}, {"STRONG_FRAGMENT", "Strong Dragon Fragment", 9_000.0}};
+					{"ENCHANTMENT_CRITICAL_6", "", 300_000.0}, {"SUMMONING_EYE", "Summoning Eye", 700_000.0}, {"STRONG_FRAGMENT", "Strong Dragon Fragment", 9_000.0},
+					{"FINE_AMBER_GEM", "Fine Amber Gemstone", 31_000.0}, {"FINE_AMETHYST_GEM", "Fine Amethyst Gemstone", 29_000.0}, {"FINE_JADE_GEM", "Fine Jade Gemstone", 33_000.0}, {"FINE_JASPER_GEM", "Fine Jasper Gemstone", 190_000.0},
+					{"FINE_RUBY_GEM", "Fine Ruby Gemstone", 30_000.0}, {"FINE_SAPPHIRE_GEM", "Fine Sapphire Gemstone", 30_000.0}, {"FINE_TOPAZ_GEM", "Fine Topaz Gemstone", 34_000.0}, {"FLAWED_TOPAZ_GEM", "Flawed Topaz Gemstone", 420.0},
+					{"FLAWED_AMBER_GEM", "Flawed Amber Gemstone", 400.0}, {"FLAWED_JADE_GEM", "Flawed Jade Gemstone", 400.0}, {"DIVAN_FRAGMENT", "Divan Fragment", 260_000.0}, {"PICKONIMBUS", "Pickonimbus 2000", 55_000.0},
+					{"ENCHANTMENT_LAPIDARY_1", "", 48_000.0}, {"DIVAN_ALLOY", "Divan's Alloy", 640_000_000.0}, {"JUNGLE_KEY", "Jungle Key", 410_000.0}, {"PRECURSOR_APPARATUS", "Precursor Apparatus", 900_000.0}, {"GOBLIN_EGG", "Goblin Egg", 21_000.0},
+					{"QUICK_CLAW", "Quick Claw", 9_400_000.0}, {"GEMSTONE_MIXTURE", "Gemstone Mixture", 210_000.0}, {"JADERALD", "Jaderald", 730_000.0}, {"TREASURITE", "Treasurite", 12_000.0}, {"RECALL_POTION", "Recall Potion", 90_000.0}};
 			for (Object[] o : p) {
 				double v = (Double) o[2];
 				bz.put((String) o[0], new double[]{v * 0.97, v, v + 0.1});

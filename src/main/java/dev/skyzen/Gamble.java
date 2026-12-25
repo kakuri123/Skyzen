@@ -47,6 +47,9 @@ public final class Gamble {
 
 	// ---------- Divan (Crystal Nucleus) runs ----------
 	private static final Pattern LOOT_LINE = Pattern.compile("^(.+?)(?: x([\\d,]+))?$");
+	/** Loot lines that aren't items. */
+	private static final Pattern EXTRA = Pattern.compile("(?i)(?: Exp| Experience| XP| Powder)$");
+	private static String extra = "";
 	static final String[] PARTS = {"CONTROL_SWITCH", "ELECTRON_TRANSMITTER", "FTX_3070", "ROBOTRON_REFLECTOR", "SUPERLITE_MOTOR", "SYNTHETIC_HEART"};
 	private static boolean inBundle;
 	private static long bundleAt;
@@ -278,6 +281,7 @@ public final class Gamble {
 			inBundle = true;
 			bundleAt = System.currentTimeMillis();
 			bundle.clear();
+			extra = "";
 			return;
 		}
 		if (!inBundle) return;
@@ -287,12 +291,31 @@ public final class Gamble {
 			return;
 		}
 		if (!msg.startsWith("    ") || t.isEmpty()) return;   // loot lines start with 4 spaces
-		if (t.equals("REWARDS") || t.contains("Powder") || t.contains("Experience") || t.startsWith("Enchanted Book")) return;
+		if (t.equals("REWARDS")) return;
+		if (t.startsWith("[") || t.endsWith("!")) return;   // another mod's line in the middle of it, or Hypixel saying where to pick it up
 		Matcher m = LOOT_LINE.matcher(t);
 		if (!m.find()) return;
+		String name = m.group(1).replaceFirst("^[^\\p{L}\\p{N}+]+", "").strip();   // gemstones have their symbol in front
+		if (EXTRA.matcher(name).find()) {   // "+800 HOTM Exp", "Gemstone Powder x3,200": nice, but you can't sell it
+			extra = m.group(2) == null ? name : "+" + m.group(2) + " " + name;
+			return;
+		}
 		long n = m.group(2) == null ? 1 : Long.parseLong(m.group(2).replace(",", ""));
-		String id = Prices.idForName(m.group(1));
-		bundle.merge(id != null ? id : "?" + m.group(1), n, Long::sum);
+		if (name.startsWith("Enchanted Book (") && name.endsWith(")")) name = name.substring(16, name.length() - 1);
+		bundle.merge(key(name), n, Long::sum);
+	}
+
+	/** An item's ID, or "?" and its name when nothing's known by that name (yet: prices may still be loading). */
+	private static String key(String name) {
+		String id = Drops.id(new Drops.Drop("", name, 1, ""), 3);
+		return id.isEmpty() ? "?" + name : id;
+	}
+
+	/** What a run's loot sells for altogether. */
+	static double worth(Map<String, Long> items) {
+		double v = 0;
+		for (Map.Entry<String, Long> e : items.entrySet()) if (!e.getKey().startsWith("?")) v += Math.max(0, Prices.price(e.getKey())) * e.getValue();
+		return v;
 	}
 
 	/** Run cost: a Jungle Key, a Precursor Apparatus or its 6 parts (whichever is cheaper) and a Goblin Egg. */
@@ -315,24 +338,24 @@ public final class Gamble {
 		a.done++;
 		Map<String, Long> items = new LinkedHashMap<>(bundle);
 		bundle.clear();
-		double[] made = {0};
-		double[] cost = {0};
+		String also = extra;
+		extra = "";
+		long run = a.done;
 		Runnable price = () -> {
-			cost[0] = runCost();
-			a.spent += cost[0];
-			for (Map.Entry<String, Long> e : items.entrySet()) {
-				double v = e.getKey().startsWith("?") ? 0 : Prices.price(e.getKey()) * e.getValue();
-				a.made += v;
-				made[0] += v;
-			}
-			double profit = made[0] - cost[0];
+			// names that meant nothing before prices were in
+			Map<String, Long> loot = new LinkedHashMap<>();
+			for (Map.Entry<String, Long> e : items.entrySet()) loot.merge(e.getKey().startsWith("?") ? key(e.getKey().substring(1)) : e.getKey(), e.getValue(), Long::sum);
+			double cost = runCost(), made = worth(loot), profit = made - cost;
+			NucleusCard.Run r = new NucleusCard.Run(loot, cost, made, a.best, run > 1 ? (a.made - a.spent) / (run - 1) : 0, run, also, false);
+			a.spent += cost;
+			a.made += made;
 			if (profit > a.best) {
 				a.best = profit;
 				a.bestText = "Divan run, " + Stonks.signed(profit);
 			}
-			net.minecraft.client.Minecraft.getInstance().execute(() -> SlotMachine.start(items, cost[0], made[0], false));
+			net.minecraft.client.Minecraft.getInstance().execute(() -> NucleusCard.reveal(r));
 			if (c.gambleChat) Trackers.chat(Component.literal("[SZ] Divan run: ").withStyle(ChatFormatting.GOLD)
-					.append(Component.literal("cost " + Flips.coins(cost[0]) + ", loot " + Flips.coins(made[0]) + " → ").withStyle(ChatFormatting.GRAY))
+					.append(Component.literal("cost " + Flips.coins(cost) + ", loot " + Flips.coins(made) + " → ").withStyle(ChatFormatting.GRAY))
 					.append(Component.literal(Stonks.signed(profit)).withStyle(profit >= 0 ? ChatFormatting.GREEN : ChatFormatting.RED)));
 			Config.save();
 		};
@@ -341,7 +364,7 @@ public final class Gamble {
 		g.divanFragments += frags;
 		g.divanAlloys += alloys;
 		if (alloys > 0) {
-			if (c.slotsEnabled) Catches.addEvent("gamble", "DIVAN'S ALLOY!", "From your Divan run", 5);   // the slot machine celebrates it
+			if (c.nucleusShow != 3) Catches.addEvent("gamble", "DIVAN'S ALLOY!", "From your Divan run", 5);   // the scratch card or slot machine celebrates it
 			else bigWin("DIVAN'S ALLOY!", "From your Divan run", 5);
 		}
 		if (Prices.ready()) price.run();

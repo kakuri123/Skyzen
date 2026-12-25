@@ -71,8 +71,8 @@ public final class Trophies {
 
 	static final List<Trophy> ALL = List.of(
 			// Casino
-			once("first_spin", 0, 0, "Pull the Lever", "Watch the slot machine after a Divan run"),
-			once("jackpot", 0, 2, "Jackpot!", "Hit the jackpot on the Crystal Nucleus slot machine"),
+			once("first_spin", 0, 0, "Pull the Lever", "See your loot come in after a Divan run"),
+			once("jackpot", 0, 2, "Jackpot!", "Hit the jackpot on a Divan run"),
 			upTo("card_first", 0, 0, "Collector", "Get your first drop card", 1, () -> c().dropCardSerial),
 			upTo("card_25", 0, 1, "Full Deck", "Get 25 drop cards", 25, () -> c().dropCardSerial),
 			upTo("card_same", 0, 0, "Déjà Vu", "Get the same drop card 3 times", 3, () -> most(c().dropCardCounts)),
@@ -361,7 +361,7 @@ public final class Trophies {
 
 	/** Something else is having its moment: the card waits its turn (and doesn't give away what the wheel will land on). */
 	private static boolean stageTaken() {
-		return DropCard.busy() || ScratchCard.busy() || SlotMachine.phase != 0 || LootWheel.phase != 0 || Minecraft.getInstance().gui.screen() instanceof BinderScreen;
+		return DropCard.busy() || ScratchCard.busy() || NucleusCard.busy() || SlotMachine.phase != 0 || LootWheel.phase != 0 || Minecraft.getInstance().gui.screen() instanceof BinderScreen;
 	}
 
 	static void render(GuiGraphicsExtractor g, Font font) {

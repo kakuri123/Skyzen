@@ -2,7 +2,9 @@
 
 A client-side Fabric mod for Hypixel SkyBlock on Minecraft **26.2**.
 
-**New in 1.9.0:** trophies are collectable cards now. There are 63 of them, each with its own picture, and a leather binder to keep them in (`/sz binder`). Your 18 best drops go in the back. [More below](#new-in-190).
+**New in 1.10.0:** nucleus runs get their own scratch card. A cracked geode slides in with seven crystal seals, a drill grinds them off one by one, and a meter shows whether the run paid for itself. [More below](#new-in-1100).
+
+**1.9.0:** trophies are collectable cards now. There are 63 of them, each with its own picture, and a leather binder to keep them in (`/sz binder`). Your 18 best drops go in the back. [More below](#new-in-190).
 
 ![The trophy binder](docs/binder.png)
 
@@ -84,6 +86,24 @@ The first build downloads Minecraft and Fabric, so it takes a few minutes. When 
 Copy the Skyzen jar and Fabric API into your mods folder, and **delete the old Skyzen jar**. The version in the bottom left of `/sz` tells you which one is running. For the normal launcher, press Windows+R and type `%appdata%\.minecraft\mods`. For Prism, Modrinth or CurseForge, use that profile's own mods folder.
 
 If you used Flip Finder Link before, delete `flipfinder-link-*.jar`. Skyzen replaces it and takes over your settings and Stonks history.
+
+## New in 1.10.0
+
+### Nucleus scratch cards (`/sz nucleus`)
+
+![A jackpot on the nucleus scratch card](docs/nucleus.png)
+
+- After every Crystal Nucleus run a **cracked geode** slides in with seven crystal seals, one for each gemstone in the Crystal Hollows. A **drill** grinds them off, and your most valuable find is in the middle, last. If the middle one starts glowing, there's something good under it.
+- A **meter** counts up what you've found against **what the run cost** (Jungle Key, Precursor Apparatus or its parts, Goblin Egg), then says how much you made or how far short you were.
+- Rare finds show their odds, like "Quick Claw: 1 in 362 runs".
+- It keeps your average, and stamps runs that paid off, your best run yet and jackpots (10M+ profit, a single find worth 5M+, or a Divan's Alloy).
+- **You choose** in `/sz` → Gambling → **After a Divan run**: scratch card (the default), slot machine, take turns, or nothing.
+- `/sz nucleus` shows a test card.
+
+### Also
+
+- Enchanted books from the loot bundle (Lapidary I, Fortune IV) count towards your profit now, and "+800 HOTM Exp" is no longer mistaken for an item.
+- **Pull the Lever** and **Jackpot!** can be unlocked on the scratch card as well as the slot machine.
 
 ## New in 1.9.0
 
@@ -204,7 +224,7 @@ One switch at the top of the first tab. While it's on Skyzen draws nothing, play
 
 ### Divan slot machine (`/sz slots`)
 
-After a Divan run your Crystal Nucleus loot is spun on a three-reel slot machine. The reels drop in, spin with your bundle's items on them and stop one by one on the three most valuable things you got. The payout counts up, then the run's profit or loss. Big runs (10M+ profit, a 5M+ item or a Divan's Alloy) are a **JACKPOT**: flashing lights, a fanfare and gold coins raining down the screen. It uses the loot wheel's position and size settings.
+Pick it in `/sz` → Gambling → **After a Divan run** (or have it take turns with the scratch card). Your Crystal Nucleus loot is spun on a three-reel slot machine. The reels drop in, spin with your bundle's items on them and stop one by one on the three most valuable things you got. The payout counts up, then the run's profit or loss. Big runs (10M+ profit, a 5M+ item or a Divan's Alloy) are a **JACKPOT**: flashing lights, a fanfare and gold coins raining down the screen. It uses the loot wheel's position and size settings.
 
 ### Drop cards (`/sz card`)
 
@@ -234,7 +254,7 @@ Your session as story slides: time played, coins made, best drop, bosses, Zealot
 | Flips | Chat alerts, alert sound, hotbar line, your open key, link status, open the web page |
 | Stonks | Which price to use, round-ending warning, totals, history |
 | Drops | Rare drop alerts (off, while fishing, always), **what a drop must be worth**, title, sound, loudness, drop cards, your best pulls |
-| Gambling | Dragon loot wheel (spin length, hide loot, ticking, position, size, test), Divan slot machine, dragon / dice / Divan tracker |
+| Gambling | Dragon loot wheel (spin length, hide loot, ticking, position, size, test), what a Divan run shows (scratch card, slot machine, take turns, nothing), dragon / dice / Divan tracker |
 | Items | Prices on tooltips, NPC pays more, shop value, upgrades left, accessory colours, drop guard, inventory, trade prices, coin log, goals |
 | Chests | Remember chests, best chest box, beam on it |
 | Slayer | Slayer box, kill times, spawn and mini-boss alerts, RNG meter odds, Sven's possessed wolf, sessions and bests |
@@ -631,6 +651,7 @@ Shows how many coins you're making for each skill, and overall.
 | `/sz kuudra` | Kuudra phase bests for every tier and the floor under you |
 | `/sz orders` | Your bazaar orders and whether they're still on top. `clear` forgets them |
 | `/sz goal <kind> <amount>` | A goal (`coins 100m`, `bosses 50`, `xp farming 5m`, `zealots 1000`) with progress and ETA. `clear` removes it |
+| `/sz nucleus` | A test nucleus scratch card |
 | `/sz slots` | Test spin of the Divan slot machine |
 | `/sz card` | Deals a test drop card |
 | `/sz deaths` | This session's deaths and your nemesis. `test` shows a sample recap |
@@ -681,4 +702,4 @@ Shows how many coins you're making for each skill, and overall.
 
 ## Credits
 
-Built from the official Fabric example mod for 26.2 (CC0). Fish-bite detection follows the same "!!!" marker that Skyblocker uses, Bestiary, Pity and Skills tab lines and the skill XP action bar follow the formats SkyHanni reads, skill XP tables come from the NEU repo, and the sea creature spawn messages and rarities come from Skyblocker's list (github.com/SkyblockerMod/Skyblocker). Chat filter patterns, slayer, dungeon split and pet message texts follow Skyblocker's and SkyHanni's. RNG meter XP requirements come from the NEU repo (constants/rngscore.json), the RNG meter menu format from NEU, the 3× meter boost from the Hypixel wiki, route import formats from Skyblocker, the dragon item skins and colours from the NotEnoughUpdates item repo, the built-in foraging routes from M2AT, scripttkittyy and Kassumi_ (via waypointermod.com), the Kuudra slam floor colours, supply positions, safe spots and Elle's lines from Skyblocker's Kuudra helpers, the "moving or facing" rule from the Hypixel wiki, the tentacle's build and 20-block reach from Phantom Addons' measurements, the pile positions and build signs from Odin (BSD 3-Clause) and LinusAddons (MIT), and reading Kuudra's health in the lair from IQ (Apache-2.0). Diana mob spawn weights are from Hypixel's October 2025 patch notes. Goldor terminal and lever positions and the class plan are the M7 Guides community's (via Stella's terms.json); the Storm and Goldor timings (PY 55 ticks, pad 20, lightning 520, Goldor 60, terminals 64) and counting server ticks from ping packets follow Odin (BSD 3-Clause). Data comes from Hypixel's public API, NotEnoughUpdates and SkyShards (MIT). MIT licence, see `LICENSE`.
+Built from the official Fabric example mod for 26.2 (CC0). Fish-bite detection follows the same "!!!" marker that Skyblocker uses, Bestiary, Pity and Skills tab lines and the skill XP action bar follow the formats SkyHanni reads, skill XP tables come from the NEU repo, and the sea creature spawn messages and rarities come from Skyblocker's list (github.com/SkyblockerMod/Skyblocker). Chat filter patterns, slayer, dungeon split and pet message texts follow Skyblocker's and SkyHanni's. RNG meter XP requirements come from the NEU repo (constants/rngscore.json), the RNG meter menu format from NEU, the 3× meter boost from the Hypixel wiki, route import formats from Skyblocker, the dragon item skins and colours from the NotEnoughUpdates item repo, the built-in foraging routes from M2AT, scripttkittyy and Kassumi_ (via waypointermod.com), the Kuudra slam floor colours, supply positions, safe spots and Elle's lines from Skyblocker's Kuudra helpers, the "moving or facing" rule from the Hypixel wiki, the tentacle's build and 20-block reach from Phantom Addons' measurements, the pile positions and build signs from Odin (BSD 3-Clause) and LinusAddons (MIT), and reading Kuudra's health in the lair from IQ (Apache-2.0). Nucleus loot odds come from the drop table on the Hypixel SkyBlock Wiki. Diana mob spawn weights are from Hypixel's October 2025 patch notes. Goldor terminal and lever positions and the class plan are the M7 Guides community's (via Stella's terms.json); the Storm and Goldor timings (PY 55 ticks, pad 20, lightning 520, Goldor 60, terminals 64) and counting server ticks from ping packets follow Odin (BSD 3-Clause). Data comes from Hypixel's public API, NotEnoughUpdates and SkyShards (MIT). MIT licence, see `LICENSE`.

@@ -84,6 +84,10 @@ public final class Wrapped {
 			out.add(new Slide("SLOT MACHINE", "", SlotMachine.sessionSpins, v -> Math.round(v) + " spin" + (Math.round(v) == 1 ? "" : "s"),
 					SlotMachine.sessionJackpots > 0 ? SlotMachine.sessionJackpots + " JACKPOT" + (SlotMachine.sessionJackpots == 1 ? "" : "S") + "!" : "no jackpot yet", 0xFFE9C46A));
 		}
+		if (NucleusCard.sessionCards > 0) {
+			out.add(new Slide("NUCLEUS RUNS", "", NucleusCard.sessionCards, v -> Math.round(v) + " geode" + (Math.round(v) == 1 ? "" : "s") + " cracked",
+					NucleusCard.sessionJackpots > 0 ? NucleusCard.sessionJackpots + " JACKPOT" + (NucleusCard.sessionJackpots == 1 ? "" : "S") + "!" : "no jackpot yet", 0xFFFF5FC0));
+		}
 		int deaths = DeathRecap.deaths.size();
 		String nem = DeathRecap.nemesis();
 		out.add(new Slide("DEATHS", "", deaths, v -> String.valueOf(Math.round(v)),
@@ -97,7 +101,7 @@ public final class Wrapped {
 
 	/** What kind of session it was: {name, line}. */
 	static String[] persona(long played, double profit, int deaths) {
-		if (SlotMachine.sessionJackpots > 0 || SlotMachine.sessionSpins >= 3) return new String[]{"The High Roller", "The reels know your name."};
+		if (SlotMachine.sessionJackpots + NucleusCard.sessionJackpots > 0 || SlotMachine.sessionSpins + NucleusCard.sessionCards >= 3) return new String[]{"The High Roller", "The house knows your name."};
 		if (deaths >= 8) return new String[]{"The Daredevil", deaths + " deaths and still going."};
 		if (SlayerTracker.kills >= 10) return new String[]{"The Slayer", SlayerTracker.kills + " bosses never stood a chance."};
 		if (Catches.sessionCreatures >= 50) return new String[]{"The Angler", "The sea fears you."};

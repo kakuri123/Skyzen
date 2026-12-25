@@ -87,6 +87,7 @@ public final class Hud {
 		SlotMachine.render(g, mc.font);
 		DropCard.render(g, mc.font);
 		ScratchCard.render(g, mc.font);
+		NucleusCard.render(g, mc.font);
 		DeathRecap.render(g, mc.font);
 		Goldor.render(g, mc.font);
 		Wrapped.render(g, mc.font);

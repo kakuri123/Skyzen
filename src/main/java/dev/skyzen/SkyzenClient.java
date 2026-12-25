@@ -418,6 +418,11 @@ public class SkyzenClient implements ClientModInitializer {
 					ctx.getSource().sendFeedback(Component.literal("[SZ] Test spin on the Crystal Nucleus slot machine. Real ones play after a Divan run.").withStyle(ChatFormatting.GOLD));
 					return 1;
 				}))
+				.then(ClientCommands.literal("nucleus").executes(ctx -> {
+					NucleusCard.test();
+					ctx.getSource().sendFeedback(Component.literal("[SZ] Test scratch card. Real ones come after a Divan run (/sz → Gambling to pick the card, the slot machine or both).").withStyle(ChatFormatting.GOLD));
+					return 1;
+				}))
 				.then(ClientCommands.literal("card").executes(ctx -> {
 					DropCard.test();
 					ctx.getSource().sendFeedback(Component.literal("[SZ] Test drop card dealt. Real ones come with rare drops (set the minimum in /sz → Alerts).").withStyle(ChatFormatting.GOLD));

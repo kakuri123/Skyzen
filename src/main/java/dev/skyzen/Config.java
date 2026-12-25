@@ -527,8 +527,8 @@ public final class Config {
 	/** Boxes that would cover each other move down instead. */
 	public boolean hudStack = true;
 
-	/** The Crystal Nucleus slot machine for Divan runs. */
-	public boolean slotsEnabled = true;
+	/** What a Divan run's loot comes in on: index into NucleusCard.CHOICES. */
+	public int nucleusShow;
 
 	/** Say in chat when a newer Skyzen is out, and the last version it said that about. */
 	public boolean updateCheck = true;
@@ -734,6 +734,7 @@ public final class Config {
 			c.recombColour = Math.floorMod(c.recombColour, Slayer.COLOURS.length);
 			c.dropGuardLimit = Math.floorMod(c.dropGuardLimit, DropGuard.LIMITS.length);
 			c.routePreset = Math.floorMod(c.routePreset, RoutePresets.ALL.size());
+			c.nucleusShow = Math.floorMod(c.nucleusShow, NucleusCard.CHOICES.length);
 			c.dropCards = Math.floorMod(c.dropCards, DropCard.MIN_CHOICES.length);
 			if (c.dropCardCounts == null) c.dropCardCounts = new LinkedHashMap<>();
 			if (c.dropCardBestName == null) c.dropCardBestName = "";

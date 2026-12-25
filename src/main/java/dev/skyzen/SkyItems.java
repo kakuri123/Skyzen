@@ -147,6 +147,14 @@ public final class SkyItems {
 		return hasHypixelModel(MODEL_PATHS.getOrDefault(id, "item/uncategorized/" + id.toLowerCase(java.util.Locale.ROOT)));
 	}
 
+	/** Which gemstone this is and whether Hypixel's picture of it is loaded: "JADE" if it isn't, "" if it is or it's no gemstone. */
+	static String bareGem(String id) {
+		java.util.regex.Matcher g = GEM.matcher(id);
+		if (!g.matches()) return "";
+		String colour = g.group(2).toLowerCase(java.util.Locale.ROOT);
+		return hasHypixelModel("item/collections/gemstone/" + colour + "/" + id.toLowerCase(java.util.Locale.ROOT)) ? "" : g.group(2);
+	}
+
 	private static ItemStack look(String id) {
 		java.util.regex.Matcher g = GEM.matcher(id);
 		String path;

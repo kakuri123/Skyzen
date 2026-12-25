@@ -52,7 +52,7 @@ public final class SlotMachine {
 
 	/** A Divan run's loot bundle came in (items by ID, the run's cost and the loot's total value). */
 	static void start(Map<String, Long> items, double runCost, double lootValue, boolean isTest) {
-		if (!Config.get().slotsEnabled || items.isEmpty()) return;
+		if (items.isEmpty()) return;
 		List<Prize> all = new ArrayList<>();
 		for (Map.Entry<String, Long> e : items.entrySet()) {
 			String id = e.getKey().startsWith("?") ? "" : e.getKey();
