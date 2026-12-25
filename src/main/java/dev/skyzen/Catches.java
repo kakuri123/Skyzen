@@ -150,12 +150,14 @@ public final class Catches {
 			String fish = isNth ? nth.group(2) : m.group(1), tierName = isNth ? nth.group(1) : m.group(2);
 			int tier = indexOf(TROPHY_TIERS, tierName);
 			int min = switch (Math.floorMod(c.trophyFish, 4)) { case 1 -> 3; case 2 -> 2; case 3 -> 1; default -> 99; };
+			if (tier == 3) Trophies.unlock("diamond_fish");
 			if (tier >= min) alert("trophy", fish + " " + tierName, "Trophy fish", tier == 3 ? 5 : tier == 2 ? 4 : 2);
 			return;
 		}
 		m = TREASURE.matcher(msg);
 		if (m.find()) {
 			lastFishingAt = now;
+			if (m.group(1).equals("OUTSTANDING")) Trophies.unlock("outstanding");
 			if (c.bigTreasure) alert("treasure", m.group(1) + " CATCH!", clip(m.group(2), 48), m.group(1).equals("OUTSTANDING") ? 5 : 4);
 			return;
 		}

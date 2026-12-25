@@ -88,7 +88,7 @@ public final class Wrapped {
 		String nem = DeathRecap.nemesis();
 		out.add(new Slide("DEATHS", "", deaths, v -> String.valueOf(Math.round(v)),
 				deaths == 0 ? "Not a single one. Clean." : nem.isEmpty() ? "" : "nemesis: " + nem, deaths == 0 ? 0xFF6BE07A : 0xFFFF6B6B));
-		out.add(new Slide("TROPHIES", "", Trophies.sessionUnlocks, v -> Math.round(v) + " new",
+		out.add(new Slide("TROPHY CARDS", "", Trophies.sessionUnlocks, v -> Math.round(v) + " new",
 				Trophies.count() + "/" + Trophies.ALL.size() + " unlocked overall", 0xFFFFD34D));
 		String[] persona = persona(played, profit, deaths);
 		out.add(new Slide("YOUR SKYBLOCK PERSONA", persona[0], -1, null, persona[1], 0xFF9B6BFF));

@@ -42,7 +42,7 @@ public final class Chests {
 	private static long valuedAt;
 	private static String valuedFor = "";
 	private static Config.IslandChest best;
-	private static double bestValue;
+	static double bestValue;
 
 	private Chests() {
 	}

@@ -69,6 +69,8 @@ public class SkyzenClient implements ClientModInitializer {
 	static KeyMapping openKey;
 	/** Opens the settings window (not bound until you pick a key). */
 	static KeyMapping settingsKey;
+	/** Opens the trophy binder (no key set to start with). */
+	static KeyMapping binderKey;
 	/** In a chest or backpack: says what everything in it is worth. */
 	static KeyMapping valueKey;
 	/** Puts your coordinates in party chat (not bound until you pick a key). */
@@ -81,6 +83,7 @@ public class SkyzenClient implements ClientModInitializer {
 
 		openKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skyzen.open_latest", InputConstants.KEY_O, CATEGORY));
 		settingsKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skyzen.settings", -1, CATEGORY));
+		binderKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skyzen.binder", -1, CATEGORY));
 		valueKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skyzen.value", InputConstants.KEY_V, CATEGORY));
 		waypointKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skyzen.waypoint", -1, CATEGORY));
 		// rare catch alerts read chat (sea creature spawn messages, rare drops, trophy fish...)
@@ -106,6 +109,7 @@ public class SkyzenClient implements ClientModInitializer {
 		ClientReceiveMessageEvents.ALLOW_GAME.addPhaseOrdering(Event.DEFAULT_PHASE, late);
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			while (settingsKey.consumeClick()) client.gui.setScreen(new SettingsScreen());
+			while (binderKey.consumeClick()) client.gui.setScreen(new BinderScreen(null));
 			if (off()) {   // everything off: drain the other keys and stop here (once, take the route markers away)
 				while (openKey.consumeClick()) ;
 				while (waypointKey.consumeClick()) ;
@@ -466,9 +470,23 @@ public class SkyzenClient implements ClientModInitializer {
 						return 1;
 					})))
 				.then(ClientCommands.literal("trophies").executes(ctx -> {
+					openScreen(() -> new BinderScreen(null));
+					return 1;
+				}).then(ClientCommands.literal("list").executes(ctx -> {
 					Trophies.show(ctx.getSource());
 					return 1;
-				}))
+				})))
+				.then(ClientCommands.literal("binder").executes(ctx -> {
+					openScreen(() -> new BinderScreen(null));
+					return 1;
+				}).then(ClientCommands.argument("page", StringArgumentType.greedyString()).suggests((ctx, b) -> {
+					for (String s : BinderScreen.pageNames()) if (s.startsWith(b.getRemainingLowerCase())) b.suggest(s);
+					return b.buildFuture();
+				}).executes(ctx -> {
+					int page = BinderScreen.pageFor(StringArgumentType.getString(ctx, "page"));
+					openScreen(() -> new BinderScreen(null, page));
+					return 1;
+				})))
 				.then(ClientCommands.literal("wrapped").executes(ctx -> {
 					ctx.getSource().sendFeedback(Component.literal("[SZ] " + Wrapped.toggle()).withStyle(ChatFormatting.LIGHT_PURPLE));
 					return 1;

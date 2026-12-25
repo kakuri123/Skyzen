@@ -100,6 +100,7 @@ public class SkyzenGameTest implements FabricClientGameTest {
 			if (on("commands")) commands();
 			if (on("hud")) hud();
 			if (on("diana")) diana();
+			if (on("binder")) binder();
 			if (on("main")) {
 			settings();
 			drops();
@@ -323,10 +324,184 @@ public class SkyzenGameTest implements FabricClientGameTest {
 		ctx.setScreen(() -> null);
 	}
 
+	// ---------- trophy cards and the binder ----------
+
+	private static List<String> promos(String when) {
+		return Trophies.promos(java.time.ZonedDateTime.parse(when));
+	}
+
+	private static BinderScreen binder(Minecraft mc) {
+		return (BinderScreen) mc.gui.screen();
+	}
+
+	private void binder() {
+		check("seven sets of nine", Trophies.ALL.size() == Trophies.SETS.size() * 9 && get(mc -> {
+			for (int i = 0; i < Trophies.ALL.size(); i++) if (Trophies.ALL.get(i).set() != i / 9) return false;
+			return true;
+		}));
+		same("no two share an ID", Trophies.ALL.size(), (int) Trophies.ALL.stream().map(Trophies.Trophy::id).distinct().count());
+		for (Trophies.Trophy t : Trophies.ALL) {
+			boolean art = SkyzenGameTest.class.getResource("/assets/skyzen/textures/gui/cards/" + t.id() + ".png") != null;
+			boolean fits = get(mc -> mc.font.width(t.name()) <= 125 && DropCard.wrap(mc.font, t.how(), 160).size() <= 2);
+			if (!art || !fits) check("card " + t.id() + (art ? " is too wordy" : " has no picture"), false);
+		}
+		same("Christmas", List.of("promo_xmas"), promos("2026-12-25T12:30:00Z"));
+		same("New Year at 11:11", List.of("promo_newyear", "promo_wish"), promos("2027-01-01T23:11:20Z"));
+		same("Friday the 13th", List.of("promo_unlucky"), promos("2027-08-13T10:00:00Z"));
+		same("full moon, 24 December 2026", List.of("promo_moon"), promos("2026-12-24T01:28:00Z"));
+		same("an ordinary day", List.of(), promos("2027-01-13T10:00:00Z"));
+		check("the full moon is right to 15 minutes", Math.abs(Trophies.nearestFullMoon(java.time.Instant.parse("2027-01-20T00:00:00Z").toEpochMilli()) - java.time.Instant.parse("2027-01-22T12:17:00Z").toEpochMilli()) < 15 * 60_000);
+
+		// updating from 1.8.0 with a lot already done
+		Map<String, Long> had = get(mc -> new java.util.LinkedHashMap<>(Config.get().trophies));
+		run(() -> {
+			Config c = Config.get();
+			Trophies.clearNotes();
+			c.trophies.clear();
+			c.trophySeen.clear();
+			long old = System.currentTimeMillis() - 86_400_000;
+			c.trophies.put("million", old);
+			c.trophies.put("ten_million", old);
+			c.diana.total.burrows = 44_919;
+			c.diana.total.mobCounts.put("Minos Inquisitor", 222L);
+			c.diana.total.mobCounts.put("King Minos", 36L);
+			c.diana.total.drops.put("Chimera I", 23L);
+			c.diana.bestPace = 582;
+			c.slayerKills.put("Sven Packmaster IV", 61L);
+			c.gamble.nucleus.done = 4;
+			c.bestPulls.clear();
+			Object[][] pulls = {{"Chimera I", "ENCHANTMENT_CHIMERA_1", "RARE", 96_000_000.0, 5}, {"Overflux Capacitor", "OVERFLUX_CAPACITOR", "CRAZY RARE", 31_500_000.0, 4}, {"Judgement Core", "JUDGEMENT_CORE", "CRAZY RARE", 210_000_000.0, 4},
+					{"Daedalus Stick", "DAEDALUS_STICK", "RARE", 7_400_000.0, 4}, {"Ender Dragon", "", "PET", 640_000_000.0, 4}, {"Summoning Eye", "SUMMONING_EYE", "RARE", 1_300_000.0, 3},
+					{"Dwarf Turtle Shelmet", "DWARF_TURTLE_SHELMET", "RARE", 900_000.0, 2}, {"Minos Relic", "MINOS_RELIC", "RARE", 21_000_000.0, 3}, {"Crochet Tiger Plushie", "CROCHET_TIGER_PLUSHIE", "RARE", 300_000.0, 3}, {"Griffin Feather", "GRIFFIN_FEATHER", "RARE", 40_000.0, 2}};
+			for (Object[] o : pulls) {
+				Config.Pull p = new Config.Pull();
+				p.name = (String) o[0];
+				p.id = (String) o[1];
+				p.kind = (String) o[2];
+				p.value = (Double) o[3];
+				p.rarity = (Integer) o[4];
+				p.at = System.currentTimeMillis();
+				p.nth = 3;
+				p.serial = 41;
+				p.mf = "+245%";
+				c.bestPulls.add(p);
+			}
+			c.bestPulls.sort((a, b) -> Double.compare(b.value, a.value));
+			Trophies.checkTotals();
+		});
+		check("what you'd already done counts", get(mc -> Trophies.has("burrows_1k") && Trophies.has("burrows_10k") && !Trophies.has("burrows_50k") && Trophies.has("diana_inq") && Trophies.has("diana_mythic") && Trophies.has("diana_chimera")
+				&& Trophies.has("diana_pace") && Trophies.has("slayer_1") && !Trophies.has("slayer_100")));
+		check("a lot at once is one note", until(4000, mc -> Trophies.showing() != null));
+		waitMs(2600);
+		shot("binder-note-stack");
+		waitMs(3100);
+		shot("binder-note-collect");
+		check("and then it's gone", until(4000, mc -> Trophies.showing() == null || !Trophies.showing().id().equals("diana_chimera")));
+		run(() -> Trophies.unlock("jackpot"));
+		until(3000, mc -> Trophies.showing() != null);
+		waitMs(300);
+		shot("binder-note-in");
+		waitMs(500);
+		shot("binder-note-developing");
+		waitMs(1900);
+		shot("binder-note");
+		until(8000, mc -> Trophies.showing() == null);
+
+		run(() -> Minecraft.getInstance().player.connection.sendCommand("sz binder"));
+		check("/sz binder opens it", until(2000, mc -> mc.gui.screen() instanceof BinderScreen));
+		waitMs(120);
+		shot("binder-opening-1");
+		waitMs(180);
+		shot("binder-opening-2");
+		waitMs(900);
+		shot("binder-developing");
+		same("at the page with the new cards", 0, get(mc -> binder(mc).spread()));
+		waitMs(2500);
+		shot("binder-cover");
+		check("seen ones aren't new any more", get(mc -> Config.get().trophySeen.contains("jackpot")));
+		click(get(mc -> binder(mc).tabAt(1)));
+		same("a tab turns to its set", 1, get(mc -> binder(mc).spread()));
+		for (int i = 1; i < 4; i++) {
+			float at = new float[]{0, 0.35f, 0.55f, 0.72f}[i];
+			run(() -> binder(Minecraft.getInstance()).held = at);
+			shot("binder-turning-" + i);
+		}
+		run(() -> binder(Minecraft.getInstance()).held = -1);
+		waitMs(5200);
+		shot("binder-myths-hunt");
+		click(get(mc -> binder(mc).pocketAt(2, 6)));
+		check("a click takes the card out", get(mc -> binder(mc).zoomed()));
+		waitMs(700);
+		shot("binder-zoom");
+		ctx.getInput().scroll(1);
+		ctx.waitTicks(2);
+		waitMs(400);
+		shot("binder-zoom-locked");
+		ctx.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE);
+		ctx.waitTicks(2);
+		check("Esc puts it back and leaves the binder open", get(mc -> mc.gui.screen() instanceof BinderScreen b && !b.zoomed()));
+		waitMs(500);
+		for (int i = 2; i < BinderScreen.SPREADS; i++) {
+			int at = i;
+			ctx.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_RIGHT);
+			ctx.waitTicks(2);
+			same("right arrow turns to spread " + i, at, get(mc -> binder(mc).spread()));
+			waitMs(900);
+			shot("binder-spread-" + i);
+		}
+		click(get(mc -> binder(mc).pocketAt(BinderScreen.PULLS, 0)));
+		waitMs(700);
+		shot("binder-zoom-pull");
+		click(new int[]{20, 20});
+		waitMs(500);
+		ctx.getInput().resizeWindow(1920, 1080);
+		run(() -> {
+			Minecraft.getInstance().options.guiScale().set(3);
+			Minecraft.getInstance().resizeGui();
+		});
+		run(() -> {
+			for (Trophies.Trophy t : Trophies.ALL) Config.get().trophies.put(t.id(), System.currentTimeMillis());
+			for (Trophies.Trophy t : Trophies.ALL) Config.get().trophySeen.add(t.id());
+		});
+		ctx.setScreen(() -> new BinderScreen(null, 0));
+		waitMs(1300);
+		for (int i = 0; i < BinderScreen.SPREADS; i++) {
+			int at = i;
+			run(() -> binder(Minecraft.getInstance()).go(at));
+			waitMs(900);
+			shot("binder-full-" + i);
+		}
+		run(() -> binder(Minecraft.getInstance()).zoom(6, 8));
+		waitMs(700);
+		shot("binder-full-zoom");
+		ctx.getInput().resizeWindow(854, 480);
+		run(() -> {
+			Minecraft.getInstance().options.guiScale().set(2);
+			Minecraft.getInstance().resizeGui();
+		});
+		ctx.setScreen(() -> new BinderScreen(null, 3));
+		waitMs(1500);
+		shot("binder-small");
+		ctx.setScreen(() -> null);
+		ctx.getInput().resizeWindow(1280, 720);
+		run(() -> {
+			Minecraft.getInstance().resizeGui();
+			Config c = Config.get();
+			c.trophies.clear();
+			c.trophies.putAll(had);
+			c.trophySeen.clear();
+			c.bestPulls.clear();
+			c.diana = new Config.DianaData();
+			c.slayerKills.clear();
+			c.gamble.nucleus.done = 0;
+			Trophies.clearNotes();
+		});
+	}
+
 	/** Every /sz command that only shows something. */
 	private void commands() {
 		for (String c : new String[]{"flips", "stonks", "stonks test", "zealot", "gamble", "skills", "profit", "sinkers", "slayer", "sven", "highlight", "chat", "wp", "wp add Test spot", "dungeon", "calc 64*1.2m",
-				"session", "deaths", "p3", "dragons", "notes", "note Bob good tank", "notes", "bedtime 2h", "trophies", "rng", "luck", "route", "route preset", "coins", "mp", "check", "kuudra", "orders", "goal coins 100m", "goal",
+				"session", "deaths", "p3", "dragons", "notes", "note Bob good tank", "notes", "bedtime 2h", "trophies list", "trophies", "binder raids", "rng", "luck", "route", "route preset", "coins", "mp", "check", "kuudra", "orders", "goal coins 100m", "goal",
 				"chests", "timer 10m Cake", "alarm 18:30 Jacob", "timers", "diana", "price overflux", "value", "status", "last", "glow", "settings"}) {
 			run(() -> Minecraft.getInstance().player.connection.sendCommand("sz " + c));
 			ctx.waitTicks(3);

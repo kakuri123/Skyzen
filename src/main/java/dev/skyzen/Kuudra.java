@@ -253,7 +253,10 @@ public final class Kuudra {
 			String where = safe == null ? "no clear floor close by" : "safe " + arrow(mc, safe) + " " + Math.max(1, Math.round(flat(safe, mc.player.getX(), mc.player.getZ()))) + "m";
 			if (c.kuudraTitle) Catches.showTitle("MOVE!", "Tentacle slam zone · " + where, DropCard.mix(0xFF000000 | standing, 0xFFFFFFFF, 0.35f), 700);
 			if (!wasStanding && c.kuudraSound && c.notifySound >= 0) mc.execute(() -> Fishing.playAlert(c.notifySound));
-		} else if (wasStanding) dodges++;
+		} else if (wasStanding) {
+			dodges++;
+			c.kuudraDodges++;
+		}
 		wasStanding = in;
 	}
 
@@ -371,6 +374,12 @@ public final class Kuudra {
 			if (oldPb == null || total < oldPb) c.kuudraPbs.put(key + "|Total", total);
 			Config.save();
 		}
+		if (success) {
+			c.kuudraRuns++;
+			if (tier == 5) Trophies.unlock("kuudra_infernal");
+			if (tier > 0 && !late && oldPb != null && total < oldPb) Trophies.unlock("kuudra_pb");
+		}
+		Config.save();
 		if (!c.kuudraChat) return;
 		MutableComponent line = Component.literal("[SZ] ").withStyle(ChatFormatting.GOLD)
 				.append(Component.literal("Kuudra" + (tier > 0 ? " " + TIER_NAMES[tier] : "") + (success ? " done in " : " failed after ")).withStyle(ChatFormatting.YELLOW))

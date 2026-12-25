@@ -68,6 +68,11 @@ public final class DropCard {
 		return c.allOff ? 0 : Math.floorMod(c.dropCards, MIN_CHOICES.length);
 	}
 
+	/** A card is on screen or waiting. */
+	static boolean busy() {
+		return card != null;
+	}
+
 	static boolean big(String kind) {
 		return Drops.big(kind);
 	}
@@ -89,13 +94,14 @@ public final class DropCard {
 				c.dropCardBest = value;
 				c.dropCardBestName = name;
 			}
-			Config.save();
+			remember(d, id, value, rarity, nth, serial);
 			sessionCards++;
 			sessionValue += value;
 			if (value > sessionBest) {
 				sessionBest = value;
 				sessionBestName = name;
 			}
+			Config.save();
 			Trophies.unlock("card_first");
 			if (value >= HOLO) Trophies.unlock("card_holo");
 			if (big(kind)) Trophies.unlock("crazy");
@@ -105,6 +111,84 @@ public final class DropCard {
 			if (card == null) begin(k);
 			else if (queue.size() < 4) queue.addLast(k);
 		}
+	}
+
+	static final int PULLS_KEPT = 18;
+
+	/** Keeps the drop for the back of the binder if it's one of your best. */
+	private static void remember(Drops.Drop d, String id, double value, int rarity, int nth, long serial) {
+		List<Config.Pull> best = Config.get().bestPulls;
+		if (best.size() >= PULLS_KEPT && value <= best.get(best.size() - 1).value) return;
+		Config.Pull p = new Config.Pull();
+		p.name = d.name();
+		p.id = id;
+		p.kind = d.kind();
+		p.mf = d.mf();
+		p.value = value;
+		p.count = d.count();
+		p.rarity = rarity;
+		p.nth = nth;
+		p.serial = serial;
+		p.at = System.currentTimeMillis();
+		List<Config.Pull> next = new ArrayList<>(best);
+		next.add(p);
+		next.sort((a, b) -> Double.compare(b.value, a.value));
+		while (next.size() > PULLS_KEPT) next.remove(next.size() - 1);
+		Config.get().bestPulls = next;
+	}
+
+	/** The metal a drop's card gets in the binder: holo, foil, silver or bronze. */
+	static int tier(Config.Pull p) {
+		return p.value >= HOLO ? 3 : p.value >= FOIL ? 2 : p.value >= 250_000 ? 1 : 0;
+	}
+
+	static String when(Config.Pull p) {
+		return p.at > 0 ? TrophyCard.day(p.at) : "before the binder";
+	}
+
+	/** One of your best drops as a binder card, centred on (0, 0), the same size as a trophy card. */
+	static void pocket(GuiGraphicsExtractor g, Font font, Config.Pull p, int rank, long now, boolean big, float shine, float alpha) {
+		int tier = tier(p), metal = Trophies.TIER_COLOURS[tier], col = Catches.RARITY_COLORS[Math.max(0, Math.min(5, p.rarity))];
+		var pose = g.pose();
+		pose.pushMatrix();
+		pose.translate(-TrophyCard.W / 2f, -TrophyCard.H / 2f);
+		TrophyCard.tex(g, TrophyCard.ui("shadow"), -12, -12, TrophyCard.W + 24, TrophyCard.H + 24, a(0xFFFFFFFF, 0.7f * alpha));
+		g.fillGradient(3, 3, TrophyCard.W - 3, 68, a(mix(0xFF0B0A12, col, 0.18f), alpha), a(mix(0xFF0B0A12, col, 0.5f), alpha));
+		pose.pushMatrix();
+		pose.translate(46, 35);
+		if (tier >= 2) {
+			pose.pushMatrix();
+			pose.rotate((float) (now % 30_000 / 30_000.0 * Math.PI * 2));
+			TrophyCard.tex(g, LootWheel.RAYS, -31, -31, 62, 62, a(mix(col, 0xFFFFFFFF, 0.4f), 0.4f * alpha));
+			pose.popMatrix();
+		}
+		TrophyCard.tex(g, LootWheel.GLOW, -31, -31, 62, 62, a(mix(col, 0xFFFFFFFF, 0.25f), 0.7f * alpha));
+		pose.translate(0, big ? (float) Math.sin(now / 500.0) * 1.2f : 0);
+		pose.scale(2.5f, 2.5f);
+		if (p.id.isEmpty()) {   // from before drops were kept: look the item up by name once prices are in
+			String id = Prices.idForName(p.name);
+			if (id != null) p.id = id;
+		}
+		g.item(icon(p.kind, p.name, p.id, p.rarity), -8, -8);
+		pose.popMatrix();
+		g.nextStratum();
+		if (p.count > 1) TrophyCard.right(g, font, "x" + p.count, 85, 58, 0.8f, a(0xFFFFFFFF, alpha));
+		TrophyCard.tex(g, TrophyCard.ui(TrophyCard.FRAMES[tier]), 0, 0, TrophyCard.W, TrophyCard.H, a(0xFFFFFFFF, alpha));
+		TrophyCard.left(g, font, "#" + rank, 7, 7, 0.75f, a(rank <= 3 ? 0xFFFFD34D : 0xFFD9D4E8, alpha));
+		TrophyCard.fit(g, font, p.name, 46, 74.6f, 0.72f, big ? 80 : 84, a(mix(col, 0xFFFFFFFF, 0.25f), alpha));
+		String worth = p.value > 0 ? Flips.coins(p.value) : "no price";
+		if (big) {
+			TrophyCard.mid(g, font, worth, 46, 82.4f, 0.85f, a(0xFFFFD34D, alpha));
+			String more = (p.nth > 0 ? ordinal(p.nth) + " found" : "") + (p.mf.isEmpty() ? "" : (p.nth > 0 ? " · " : "") + p.mf + " Magic Find");
+			if (!more.isEmpty()) TrophyCard.mid(g, font, more, 46, 91, 0.46f, a(0xFFD9D4E8, alpha));
+			if (p.serial > 0) TrophyCard.left(g, font, String.format(Locale.ROOT, "No. %04d", p.serial), 6.5f, 98.2f, 0.42f, a(0xFF8E88A6, alpha));
+			TrophyCard.right(g, font, p.kind.isEmpty() ? tier == 3 ? "HOLO" : tier == 2 ? "FOIL" : "" : p.kind + " DROP", 85.5f, 98.2f, 0.42f, a(metal, alpha));
+		} else {
+			TrophyCard.mid(g, font, worth, 46, 83.4f, 0.72f, a(0xFFFFD34D, alpha));
+			TrophyCard.mid(g, font, when(p), 46, 93.2f, p.at > 0 ? 0.68f : 0.6f, a(0xFF8E88A6, alpha));
+		}
+		TrophyCard.shine(g, tier, p.name.hashCode() + rank * 977, now, shine, alpha);
+		pose.popMatrix();
 	}
 
 	static int sessionCards;
@@ -383,11 +467,15 @@ public final class DropCard {
 	}
 
 	private static ItemStack icon(Card k) {
-		if ((k.kind().contains("PET") || k.name().endsWith(" Pet")) && (k.id().isEmpty() || k.id().startsWith("LVL_"))) {
-			if (k.name().toUpperCase(Locale.ROOT).contains("ENDER DRAGON")) return SkyItems.enderDragonPet(Catches.RARITIES[Math.max(0, Math.min(5, k.rarity()))]);
+		return icon(k.kind(), k.name(), k.id(), k.rarity());
+	}
+
+	private static ItemStack icon(String kind, String name, String id, int rarity) {
+		if ((kind.contains("PET") || name.endsWith(" Pet")) && (id.isEmpty() || id.startsWith("LVL_"))) {
+			if (name.toUpperCase(Locale.ROOT).contains("ENDER DRAGON")) return SkyItems.enderDragonPet(Catches.RARITIES[Math.max(0, Math.min(5, rarity))]);
 			return new ItemStack(Items.BONE);
 		}
-		return k.id().isEmpty() ? new ItemStack(Items.PAPER) : SkyItems.forId(k.id());
+		return id.isEmpty() ? new ItemStack(Items.PAPER) : SkyItems.forId(id);
 	}
 
 	static int rarityColour(Card k) {

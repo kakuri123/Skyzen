@@ -2,7 +2,11 @@
 
 A client-side Fabric mod for Hypixel SkyBlock on Minecraft **26.2**.
 
-**New in 1.8.0:** Diana. Your burrow pace, every chain you have going, how long since each rare mob, how lucky that makes you, what it paid, and a scratch card every 100 burrows. It can fill in your past events from Minecraft's own logs. Plus a new layout window for the HUD, and boxes that never cover each other. [More below](#new-in-180).
+**New in 1.9.0:** trophies are collectable cards now. There are 63 of them, each with its own picture, and a leather binder to keep them in (`/sz binder`). Your 18 best drops go in the back. [More below](#new-in-190).
+
+![The trophy binder](docs/binder.png)
+
+**1.8.0:** Diana. Your burrow pace, every chain you have going, how long since each rare mob, how lucky that makes you, what it paid, and a scratch card every 100 burrows. It can fill in your past events from Minecraft's own logs. Plus a new layout window for the HUD, and boxes that never cover each other. [More below](#new-in-180).
 
 **1.7.0:** a new settings window with search, Kuudra helpers you can actually see, alerts only for drops that are worth something, a dragon wheel that waits for your loot instead of guessing, and Skyzen reads Hypixel's new icons. [More below](#new-in-170).
 
@@ -44,6 +48,7 @@ A client-side Fabric mod for Hypixel SkyBlock on Minecraft **26.2**.
 - **`/sz mp`**: your accessory bag summed up: magical power, which accessories need an enrichment, and which recombobulators give the most power per coin.
 - **Upgrades left**: weapon and armour tooltips list the cheap upgrades still missing (recombobulator, Hot Potato and Fuming books, Art of War or Peace) and what finishing it costs.
 - **Diana**: burrows an hour, chains, mobs since each rare one, luck, coins made, and scratch cards that scratch themselves off to show what your last 100 burrows were worth.
+- **Trophy cards and a binder**: 63 collectable cards with their own pictures, from your first slayer boss to 50,000 burrows, plus promo cards that are only out on special days.
 - **Kuudra supplies**: every supply and fuel cell gets a box and a beam, green if no tentacle reaches it and red if one does. Empty drop-off piles are marked, then how far each is built. Tentacles get a ring showing how far they reach, and while you pick a supply up it tells you to STAND STILL or LOOK AWAY.
 - **Kuudra slam zones and boss**: fills in the floor a tentacle is about to slam, shouts MOVE! when you're standing in it and marks the nearest safe floor. Kuudra is outlined with his health, and in the Infernal lair it says which way to turn when he comes up. Every phase is timed against your best for that tier.
 - **Bazaar order watcher**: tells you when someone outbids your buy order or undercuts your sell offer, and by how much.
@@ -79,6 +84,26 @@ The first build downloads Minecraft and Fabric, so it takes a few minutes. When 
 Copy the Skyzen jar and Fabric API into your mods folder, and **delete the old Skyzen jar**. The version in the bottom left of `/sz` tells you which one is running. For the normal launcher, press Windows+R and type `%appdata%\.minecraft\mods`. For Prism, Modrinth or CurseForge, use that profile's own mods folder.
 
 If you used Flip Finder Link before, delete `flipfinder-link-*.jar`. Skyzen replaces it and takes over your settings and Stonks history.
+
+## New in 1.9.0
+
+### Trophy cards
+
+- Every trophy is a **collectable card** with its own picture. There are **63**, up from 22, in seven sets of nine: Casino, Myths, The Hunt, Raids, Fortune, Oddities and Promos.
+- Cards are Bronze, Silver, Gold or **Diamond**. Silver and up catch the light; Diamond and Promo cards are holographic.
+- When you unlock one it drops in at the top right and its picture **develops like an instant photo**. Then a little binder comes out and collects it. It waits its turn if the loot wheel, slot machine, a drop card or a scratch card is going.
+- **Anything Skyzen already counted for you counts.** Burrows, Zealots, slayer bosses and best times from before 1.9.0 unlock their cards straight away. If a lot come at once you get one note for the lot.
+- **Promo cards** are only out on special days: Christmas Day, New Year's Day, Valentine's Day, April Fools' Day, SkyBlock's birthday (11 June), Halloween, any Friday the 13th, a real full moon, and 11:11. They go by your PC's clock, and you don't need them for Completionist.
+
+### The binder (`/sz binder`)
+
+- A leather ring binder with a page of nine pockets for each set. Pages turn; use the tabs, the arrow keys, the scroll wheel or the arrows at the bottom.
+- Cards you haven't seen yet are marked **NEW** and develop in front of you. Tabs with new cards on them have a red dot.
+- **Click a card** to take it out for a closer look. It tilts and catches the light as you move the mouse, and the arrow keys go through the rest.
+- Cards you don't have yet are dark, but you can see what they are, how to get them and how far along you are.
+- **Inside the cover**: your total, how many of each tier, your newest card and the three you're closest to.
+- **Best pulls**: the last two pages keep your 18 most valuable drops as cards, dearest first, from now on.
+- `/sz binder raids` (or any set, or `pulls`) opens it at that page. There's a button in `/sz` → Skyzen, and a key you can set in Options > Controls > Key Binds > Skyzen.
 
 ## New in 1.8.0
 
@@ -183,15 +208,15 @@ After a Divan run your Crystal Nucleus loot is spun on a three-reel slot machine
 
 ### Drop cards (`/sz card`)
 
-Rare drops worth enough (1M+ by default; CRAZY RARE, INSANE and PRAY TO RNGESUS drops always) are dealt to you as a trading card. It flies in face down, charges up in the drop's rarity colour, then flips to show the item, what it's worth, your Magic Find and how many of it you've found. 1M+ drops come out as **foil** cards and 10M+ as **holographic** ones with a rainbow frame and sheen. Every card has a serial number, so your hundredth card says No. 0100. The usual rare-drop title stays out of the way when a card is coming.
+Rare drops worth enough (1M+ by default) are dealt to you as a trading card. It flies in face down, charges up in the drop's rarity colour, then flips to show the item, what it's worth, your Magic Find and how many of it you've found. 1M+ drops come out as **foil** cards and 10M+ as **holographic** ones with a rainbow frame and sheen. Every card has a serial number, so your hundredth card says No. 0100. The usual rare-drop title stays out of the way when a card is coming.
 
 ### Death recap (`/sz deaths`)
 
 When you die a card slides in with what killed you, your health over the last 12 seconds as a graph (the biggest hit marked on it), how long you lasted from full health and how many coins you lost. `/sz deaths` lists the session's deaths and your **nemesis**, whatever killed you most. `/sz deaths test` shows a sample.
 
-### Trophies (`/sz trophies`)
+### Trophies (`/sz binder`)
 
-22 Skyzen trophies for things that happen while you play: a jackpot on the slot machine, a holo drop card, a rare drop on the dragon wheel, a mythic sea creature, a new route PB, a Stonks payout, 1M and 10M sessions, playing at 3am, a 4-hour session, dying from full health in under a second, and more. A trophy slides in at the top right when you unlock one. `/sz trophies` lists them all, locked ones included, so you know what to go for.
+63 collectable cards for things that happen while you play: a jackpot on the slot machine, a holo drop card, a rare drop on the dragon wheel, 50,000 burrows, a new Kuudra best, a mythic sea creature, a 100M session, playing at 3am, dying from full health in under a second, and more. See [Trophy cards](#trophy-cards) and [The binder](#the-binder-sz-binder). `/sz trophies list` puts them all in chat.
 
 ### Session Wrapped (`/sz wrapped`)
 
@@ -201,14 +226,14 @@ Your session as story slides: time played, coins made, best drop, bosses, Zealot
 
 | Page | What's there |
 | --- | --- |
-| Skyzen | **Turn everything off**, update notes, check what Skyzen can read, death recap and a test, trophies, Session Wrapped |
+| Skyzen | **Turn everything off**, update notes, check what Skyzen can read, death recap and a test, new card notes, the trophy binder, Session Wrapped |
 | HUD | **Move boxes**, keep boxes apart, background strength, accent colour, flip and Stonks boxes |
 | Alerts | Bazaar orders (filled, outbid, box), auctions, server restart, low health, their sound |
 | Chat | Chat cleaner, and every kind of spam it can hide |
 | Timers | Timer box, sound, alert page, quick timer, your next 5 timers |
 | Flips | Chat alerts, alert sound, hotbar line, your open key, link status, open the web page |
 | Stonks | Which price to use, round-ending warning, totals, history |
-| Drops | Rare drop alerts (off, while fishing, always), **what a drop must be worth**, title, sound, loudness, drop cards |
+| Drops | Rare drop alerts (off, while fishing, always), **what a drop must be worth**, title, sound, loudness, drop cards, your best pulls |
 | Gambling | Dragon loot wheel (spin length, hide loot, ticking, position, size, test), Divan slot machine, dragon / dice / Divan tracker |
 | Items | Prices on tooltips, NPC pays more, shop value, upgrades left, accessory colours, drop guard, inventory, trade prices, coin log, goals |
 | Chests | Remember chests, best chest box, beam on it |
@@ -609,7 +634,9 @@ Shows how many coins you're making for each skill, and overall.
 | `/sz slots` | Test spin of the Divan slot machine |
 | `/sz card` | Deals a test drop card |
 | `/sz deaths` | This session's deaths and your nemesis. `test` shows a sample recap |
-| `/sz trophies` | Every trophy, unlocked or not |
+| `/sz binder` or `/sz trophies` | Your trophy cards and best pulls |
+| `/sz binder raids` | Opens it at a set (or `pulls`) |
+| `/sz trophies list` | Every trophy in chat, unlocked or not |
 | `/sz dragons` | Your last dragon fights and every drop's count |
 | `/sz note <player> [text \| clear]` | A note on a player, shown when they join your party or group. `/sz notes` lists them |
 | `/sz bedtime <30m \| 1h \| 01:30 \| off>` | Bedtime reminder, then Session Wrapped |

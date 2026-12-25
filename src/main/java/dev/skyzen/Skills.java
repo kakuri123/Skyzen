@@ -165,6 +165,7 @@ public final class Skills {
 	private static void levelUp(Skill s, State st) {
 		if (st.level >= 0) st.level++;
 		st.levelsGained++;
+		Trophies.unlock("level_up");
 		if (!Config.get().skillLevelAlert) return;
 		String title = s.display + (st.level > 0 ? " " + st.level : "") + "!";
 		Catches.addEvent("skill", title, "Skill level up", 3);

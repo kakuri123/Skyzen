@@ -203,6 +203,7 @@ public final class SlayerTracker {
 		boolean newPb = pb == null || ms < pb;
 		if (newPb) c.slayerPbs.put(key, ms);
 		c.slayerKills.merge(key, 1L, Long::sum);
+		if (newPb && pb != null) Trophies.unlock("slayer_pb");
 		BossPace.onKill(key, ms, newPb);
 		Config.save();
 		if (c.slayerKillChat) {

@@ -89,6 +89,14 @@ public final class Config {
 
 	/** One gambling activity: how many, coins spent, coins made, and what dropped. */
 	/** One dragon fight, as the loot wheel saw it. */
+	/** One of your best drops, for the back pages of the binder. */
+	public static final class Pull {
+		public String name = "", id = "", kind = "", mf = "";
+		public double value;
+		public long count = 1, serial, at;
+		public int rarity, nth;
+	}
+
 	public static final class DragonFight {
 		public long at;
 		public String type = "", drop = "";
@@ -557,6 +565,12 @@ public final class Config {
 	public boolean deathRecap = true;
 	/** Trophy ID → when you unlocked it. */
 	public Map<String, Long> trophies = new LinkedHashMap<>();
+	/** Trophy cards you've looked at in the binder (the others are still NEW). */
+	public java.util.Set<String> trophySeen = new java.util.LinkedHashSet<>();
+	/** Kuudras beaten, and slams stepped out of, for the trophies. */
+	public long kuudraRuns, kuudraDodges;
+	/** Your most valuable drops, dearest first (up to 18: two binder pages). */
+	public List<Pull> bestPulls = new ArrayList<>();
 	/** The slide-in note when you unlock a trophy. */
 	public boolean trophyToasts = true;
 
@@ -730,6 +744,21 @@ public final class Config {
 			c.goldorPreset = Math.floorMod(c.goldorPreset, Goldor.PRESETS.length);
 			c.dungeonClass = Math.floorMod(c.dungeonClass, Goldor.CLASS_CHOICES.length);
 			c.trophies.values().removeIf(v -> v == null);
+			if (c.trophySeen == null) c.trophySeen = new java.util.LinkedHashSet<>();
+			if (c.bestPulls == null) c.bestPulls = new ArrayList<>();
+			c.bestPulls.removeIf(p -> p == null || p.name == null || p.name.isBlank());
+			for (Pull p : c.bestPulls) {
+				if (p.id == null) p.id = "";
+				if (p.kind == null) p.kind = "";
+				if (p.mf == null) p.mf = "";
+			}
+			if (c.bestPulls.isEmpty() && c.dropCardBest > 0 && !c.dropCardBestName.isBlank()) {   // your best from before the binder
+				Pull p = new Pull();
+				p.name = c.dropCardBestName;
+				p.value = c.dropCardBest;
+				p.rarity = 4;
+				c.bestPulls.add(p);
+			}
 			if (c.invBox == null) c.invBox = new Box(0.40, 0.48);
 			if (c.bzBox == null) c.bzBox = new Box(0.40, 0.34);
 			if (c.kuudraBox == null) c.kuudraBox = new Box(0.74, 0.06);

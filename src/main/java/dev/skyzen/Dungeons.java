@@ -129,6 +129,7 @@ public final class Dungeons {
 		}
 		Config.save();
 		long total = splits.get("Done");
+		if (oldPb != null && total < oldPb) Trophies.unlock("dungeon_pb");
 		MutableComponent line = Component.literal("[SZ] ").withStyle(ChatFormatting.GOLD)
 				.append(Component.literal(f + " done in ").withStyle(ChatFormatting.YELLOW))
 				.append(Component.literal(clock(total)).withStyle(ChatFormatting.AQUA));

@@ -115,8 +115,8 @@ public class SettingsScreen extends Screen {
 					DeathRecap.test();
 				}),
 				new Head("Trophies and Wrapped"),
-				new Toggle("Trophy notes", () -> "Slides in when you unlock a trophy.", () -> c.trophyToasts, v -> c.trophyToasts = v),
-				new Info("Trophies", () -> "/sz trophies lists them all.", () -> Trophies.count() + "/" + Trophies.ALL.size()),
+				new Toggle("New card notes", () -> "Drops the card in when you unlock a trophy.", () -> c.trophyToasts, v -> c.trophyToasts = v),
+				new Action("Trophy binder", () -> Trophies.summary(), () -> "Open", () -> minecraft.gui.setScreen(new BinderScreen(this))),
 				new Action("Session Wrapped", () -> "Your session as story slides.", () -> "Show", () -> {
 					minecraft.gui.setScreen(null);
 					Trackers.chat(Component.literal("[SZ] " + Wrapped.toggle()).withStyle(net.minecraft.ChatFormatting.LIGHT_PURPLE));
@@ -193,7 +193,8 @@ public class SettingsScreen extends Screen {
 					minecraft.gui.setScreen(null);
 					DropCard.test();
 				}),
-				new Info("Cards so far", () -> "Your best: " + (c.dropCardBestName.isEmpty() ? "none yet" : c.dropCardBestName + " (" + Flips.coins(c.dropCardBest) + ")"), () -> String.valueOf(c.dropCardSerial)))));
+				new Info("Cards so far", () -> "Your best: " + (c.dropCardBestName.isEmpty() ? "none yet" : c.dropCardBestName + " (" + Flips.coins(c.dropCardBest) + ")"), () -> String.valueOf(c.dropCardSerial)),
+				new Action("Best pulls", () -> "Your 18 dearest, at the back of the binder.", () -> "Open", () -> minecraft.gui.setScreen(new BinderScreen(this, BinderScreen.PULLS))))));
 		pages.add(new Page("MONEY", "Gambling", "$", "Dragons, dice, Divan runs and the loot wheel.", List.of(
 				new Head("Dragon loot wheel"),
 				new Toggle("Dragon loot wheel", () -> "Waits for your loot, then lands on what you got.", () -> c.wheelEnabled, v -> c.wheelEnabled = v),
@@ -478,7 +479,7 @@ public class SettingsScreen extends Screen {
 				new Info("/sz slots", () -> "Test spin of the Divan slot machine.", () -> ""),
 				new Info("/sz card", () -> "Deals a test drop card.", () -> ""),
 				new Info("/sz deaths", () -> "This session's deaths. test: a sample recap.", () -> ""),
-				new Info("/sz trophies", () -> "Every trophy, and how to get the rest.", () -> ""),
+				new Info("/sz binder", () -> "Your trophy cards and best pulls.", () -> ""),
 				new Info("/sz p3", () -> "Your terminal jobs in every section. test: samples.", () -> ""),
 				new Info("/sz dragons", () -> "Your last dragon fights and what each dropped.", () -> ""),
 				new Info("/sz note <player> <text>", () -> "Reminds you when they join your party.", () -> ""),
@@ -526,6 +527,7 @@ public class SettingsScreen extends Screen {
 					for (Row r : pages.get(p).rows()) if (!(r instanceof Head) && matches(r, pages.get(p), words, pass == 1)) hit.add(r);
 					if (hit.isEmpty()) continue;
 					found += hit.size();
+					if (pass == 1) Trophies.unlock("butterfingers");
 					// the ones with the word in their name first
 					hit.sort(java.util.Comparator.comparingInt(r -> r.label.toLowerCase(Locale.ROOT).contains(words[0]) ? 0 : 1));
 					hit.add(0, new Head(pages.get(p).name()));
