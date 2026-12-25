@@ -685,6 +685,8 @@ public class SkyzenGameTest implements FabricClientGameTest {
 			waitMs(900);
 			shot("binder-spread-" + i);
 		}
+		run(() -> binder(Minecraft.getInstance()).go(BinderScreen.PULLS / 2));
+		waitMs(900);
 		click(get(mc -> binder(mc).pocketAt(BinderScreen.PULLS, 0)));
 		waitMs(700);
 		shot("binder-zoom-pull");
