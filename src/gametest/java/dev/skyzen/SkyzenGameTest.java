@@ -1001,11 +1001,14 @@ public class SkyzenGameTest implements FabricClientGameTest {
 		run(() -> Minecraft.getInstance().player.connection.sendCommand("sz zen"));
 		run(() -> Minecraft.getInstance().player.connection.sendCommand("sz calc 9 + 10"));
 		check("extra 6", until(2000, mc -> Trophies.has("secret_zen") && Trophies.has("secret_sum")));
-		run(() -> Trophies.tests = 9);
+		run(() -> {
+			Trophies.tests = 9;
+			Config.get().nucleusByHand = true;
+		});
 		run(NucleusCard::test);
 		check("extra 7", get(mc -> Trophies.has("secret_more")));
 		run(() -> Trophies.tests = -1000);
-		until(3000, mc -> mc.gui.screen() instanceof NucleusScreen);
+		check("the geode comes up", until(3000, mc -> mc.gui.screen() instanceof NucleusScreen));
 		waitMs(1000);
 		double sc = get(mc -> (double) mc.getWindow().getGuiScale());
 		float[] mid = get(mc -> NucleusCard.sealAt(6));
