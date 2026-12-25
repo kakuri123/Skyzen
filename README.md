@@ -4,7 +4,7 @@ A client-side Fabric mod for Hypixel SkyBlock on Minecraft **26.2** and **26.3**
 
 **New in 1.12.0:** twice the cards. 63 new ones in seven new sets, nine of them secret, and **card packs** to rip open with shiny, rainbow, solid gold and void versions of your cards inside. Plus three jobs a day that pay in packs, and new covers for the binder. [More below](#new-in-1120).
 
-![Opening a card pack](docs/packs.png)
+![Opening a card pack](docs/packs.jpg)
 
 **1.11.0:** you scratch the nucleus card yourself now. The geode comes up in the middle of your screen, you hold the drill, and the big one in the middle stays locked until the other six are open. [More below](#new-in-1110).
 
@@ -12,7 +12,7 @@ A client-side Fabric mod for Hypixel SkyBlock on Minecraft **26.2** and **26.3**
 
 **1.9.0:** trophies are collectable cards now. There are 63 of them, each with its own picture, and a leather binder to keep them in (`/sz binder`). Your 18 best drops go in the back. [More below](#new-in-190).
 
-![The trophy binder](docs/binder.png)
+![The trophy binder](docs/binder.jpg)
 
 **1.8.0:** Diana. Your burrow pace, every chain you have going, how long since each rare mob, how lucky that makes you, what it paid, and a scratch card every 100 burrows. It can fill in your past events from Minecraft's own logs. Plus a new layout window for the HUD, and boxes that never cover each other. [More below](#new-in-180).
 
