@@ -46,12 +46,16 @@ public final class SlotMachine {
 	private static final int[] lastTick = new int[REELS];
 	private static final List<double[]> coins = new ArrayList<>();
 	private static long lastFrame;
+	/** Says the result in chat, held back until the reels have stopped. */
+	private static Runnable tell;
 
 	private SlotMachine() {
 	}
 
 	/** A Divan run's loot bundle came in (items by ID, the run's cost and the loot's total value). */
-	static void start(Map<String, Long> items, double runCost, double lootValue, boolean isTest) {
+	static void start(Map<String, Long> items, double runCost, double lootValue, boolean isTest, Runnable afterwards) {
+		if (tell != null) tell.run();   // the last spin was cut short
+		tell = afterwards;
 		if (items.isEmpty()) return;
 		List<Prize> all = new ArrayList<>();
 		for (Map.Entry<String, Long> e : items.entrySet()) {
@@ -94,7 +98,7 @@ public final class SlotMachine {
 		for (Map.Entry<String, Long> e : items.entrySet()) value += Prices.price(e.getKey()) * e.getValue();
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.gui.screen() != null) mc.gui.setScreen(null);
-		start(items, Gamble.runCost(), value, true);
+		start(items, Gamble.runCost(), value, true, null);
 	}
 
 	// ---------- motion ----------
@@ -147,6 +151,8 @@ public final class SlotMachine {
 	}
 
 	private static void finished() {
+		if (tell != null) tell.run();
+		tell = null;
 		if (!test) {
 			sessionSpins++;
 			if (jackpot) sessionJackpots++;

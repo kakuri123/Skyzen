@@ -529,6 +529,8 @@ public final class Config {
 
 	/** What a Divan run's loot comes in on: index into NucleusCard.CHOICES. */
 	public int nucleusShow;
+	/** Nucleus scratch cards: you scratch them with the mouse (off: they drill themselves at the side). */
+	public boolean nucleusByHand = true;
 
 	/** Say in chat when a newer Skyzen is out, and the last version it said that about. */
 	public boolean updateCheck = true;

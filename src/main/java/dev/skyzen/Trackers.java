@@ -59,6 +59,7 @@ public final class Trackers {
 		Goldor.tick(mc);
 		Bedtime.tick(mc);
 		Updates.tick(mc);
+		NucleusCard.tick(mc);
 		Diana.tick();
 	}
 
@@ -152,7 +153,11 @@ public final class Trackers {
 		return Flips.coins(amount / h);
 	}
 
+	/** Lines said so far (for the in-game tests). */
+	static int said;
+
 	static void chat(Component c) {
+		said++;
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player != null) mc.player.sendSystemMessage(c);
 	}

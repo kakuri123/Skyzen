@@ -381,11 +381,110 @@ public class SkyzenGameTest implements FabricClientGameTest {
 		say("Pick it up near the Nucleus Vault!");
 	}
 
+	/** Moves the mouse back and forth over a seal with the button held, the way you would. */
+	private void rub(int seal, int rows) {
+		double sc = get(mc -> (double) mc.getWindow().getGuiScale());
+		float[] at = get(mc -> NucleusCard.sealAt(seal));
+		ctx.getInput().setCursorPos((at[0] - 20 * at[2]) * sc, (at[1] - 24 * at[2]) * sc);
+		ctx.waitTicks(1);
+		ctx.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		ctx.waitTicks(1);
+		for (int i = 0; i < rows && get(mc -> NucleusCard.sealed(seal)); i++) {
+			ctx.getInput().setCursorPos((at[0] + (i % 2 == 0 ? 20 : -20) * at[2]) * sc, (at[1] + (-24 + i * 9) * at[2]) * sc);
+			ctx.waitTicks(1);
+		}
+		ctx.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		ctx.waitTicks(1);
+	}
+
+	private void scratching() {
+		run(() -> {
+			Config.get().nucleusByHand = true;
+			Config.get().trophies.remove("first_spin");
+		});
+		String[] loot = {"Divan Fragment x2", " Fine Jasper Gemstone x2", "Jaderald", "Treasurite x10", " Flawed Topaz Gemstone x86", " Fine Ruby Gemstone", " Fine Jade Gemstone", "Recall Potion", "+800 HOTM Exp"};
+		// it waits while you're in something else
+		ctx.setScreen(() -> new net.minecraft.client.gui.screens.inventory.InventoryScreen(Minecraft.getInstance().player));
+		bundle(loot);
+		until(2000, mc -> NucleusCard.busy());
+		waitMs(900);
+		check("doesn't barge into another screen", get(mc -> !(mc.gui.screen() instanceof NucleusScreen) && NucleusCard.sealed(0)));
+		shot("scratch-waiting");
+		ctx.setScreen(() -> null);
+		check("comes up once that's closed", until(3000, mc -> mc.gui.screen() instanceof NucleusScreen));
+		waitMs(1200);
+		shot("scratch-ready");
+		rub(6, 7);
+		check("the middle one is locked at first", get(mc -> NucleusCard.sealed(6)));
+		shot("scratch-locked");
+		check("nothing opens without the button", get(mc -> NucleusCard.sealed(0)));
+		rub(0, 3);
+		check("half a scratch isn't enough", get(mc -> NucleusCard.sealed(0)));
+		int said = get(mc -> Trackers.said);
+
+		// half way, the button still down
+		double sc = get(mc -> (double) mc.getWindow().getGuiScale());
+		float[] one = get(mc -> NucleusCard.sealAt(1));
+		ctx.getInput().setCursorPos((one[0] - 18 * one[2]) * sc, (one[1] - 16 * one[2]) * sc);
+		ctx.waitTicks(1);
+		ctx.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		for (int i = 0; i < 4; i++) {
+			ctx.getInput().setCursorPos((one[0] + (i % 2 == 0 ? 18 : -14) * one[2]) * sc, (one[1] + (-12 + i * 6) * one[2]) * sc);
+			ctx.waitTicks(1);
+		}
+		ctx.takeScreenshot("scratch-half");
+		ctx.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		ctx.waitTicks(1);
+		for (int i = 0; i < 6; i++) {
+			int seal = i;
+			rub(seal, 7);
+			check("seal " + seal + " comes off", get(mc -> !NucleusCard.sealed(seal)));
+		}
+		check("not done with one left", get(mc -> !NucleusCard.done() && NucleusCard.sealed(6)));
+		waitMs(500);
+		same("chat doesn't give it away", said, get(mc -> Trackers.said));
+		shot("scratch-last-one");
+		rub(6, 7);
+		check("then the middle one", get(mc -> !NucleusCard.sealed(6)));
+		check("and it's done", until(3000, mc -> NucleusCard.done()));
+		waitMs(500);
+		shot("scratch-done");
+		check("it stays until you've had a look", get(mc -> mc.gui.screen() instanceof NucleusScreen));
+		check("counts for the card", get(mc -> Trophies.has("first_spin")));
+		check("and then chat says it", get(mc -> Trackers.said) > said);
+		click(new int[]{40, 40});
+		check("a click puts it away", until(2000, mc -> mc.gui.screen() == null) && until(3000, mc -> !NucleusCard.busy()));
+
+		// closing it early: the drill finishes at the side
+		run(NucleusCard::test);
+		until(3000, mc -> mc.gui.screen() instanceof NucleusScreen);
+		waitMs(900);
+		rub(0, 7);
+		ctx.getInput().pressKey(InputConstants.KEY_ESCAPE);
+		check("Esc gives you the game back", until(1000, mc -> mc.gui.screen() == null) && get(mc -> NucleusCard.busy()));
+		waitMs(1400);
+		shot("scratch-side");
+		check("and the rest gets drilled", until(9000, mc -> !NucleusCard.sealed(6)));
+		check("and doesn't come back up", get(mc -> mc.gui.screen() == null));
+		until(12_000, mc -> !NucleusCard.busy());
+
+		// Space: the drill does it in front of you
+		run(NucleusCard::test);
+		until(3000, mc -> mc.gui.screen() instanceof NucleusScreen);
+		waitMs(700);
+		ctx.getInput().pressKey(InputConstants.KEY_SPACE);
+		check("Space lets the drill do it", until(9000, mc -> NucleusCard.done()) && get(mc -> mc.gui.screen() instanceof NucleusScreen));
+		ctx.getInput().pressKey(InputConstants.KEY_SPACE);
+		check("and closes it when it's done", until(2000, mc -> mc.gui.screen() == null));
+		until(3000, mc -> !NucleusCard.busy());
+	}
+
 	private void nucleus() {
 		run(() -> {
 			Config c = Config.get();
 			c.gamble.nucleus = new Config.Activity();
 			c.nucleusShow = 0;
+			c.nucleusByHand = false;   // first on its own, then by hand
 			for (Trophies.Trophy t : Trophies.ALL) if (!t.id().equals("first_spin") && !t.id().equals("jackpot")) c.trophies.putIfAbsent(t.id(), 1L);
 			c.trophies.remove("first_spin");
 			c.trophies.remove("jackpot");
@@ -437,10 +536,12 @@ public class SkyzenGameTest implements FabricClientGameTest {
 		check("or nothing", get(mc -> SlotMachine.phase == 0 && !NucleusCard.busy()));
 		same("all of them counted", 5L, get(mc -> Config.get().gamble.nucleus.done));
 		run(() -> Config.get().nucleusShow = 0);
+		scratching();
 		ctx.getInput().resizeWindow(1920, 1080);
 		run(() -> {
 			Minecraft.getInstance().options.guiScale().set(3);
 			Minecraft.getInstance().resizeGui();
+			Config.get().nucleusByHand = false;
 			NucleusCard.test();
 		});
 		waitMs(5800);

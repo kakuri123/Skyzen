@@ -19,14 +19,18 @@ import java.util.Random;
 
 /**
  * Nucleus scratch cards. After a Crystal Nucleus run a cracked geode slides in with seven crystal seals, one for each
- * gemstone in the Crystal Hollows, and a drill grinds them off: the smaller things first, your best one in the middle
- * last. Underneath, a meter fills up towards what the run cost you. The loot is what Hypixel just gave you.
+ * gemstone in the Crystal Hollows. You hold the drill: {@link NucleusScreen} puts the card in the middle of the screen and
+ * you scratch the seals off with the mouse, the middle one (your best find) last. It can also drill itself, at the side of
+ * the screen. Underneath, a meter fills up towards what the run cost you. The loot is what Hypixel just gave you.
  */
 public final class NucleusCard {
 	static final String[] CHOICES = {"Scratch card", "Slot machine", "Take turns", "Nothing"};
 
-	/** What came out of a run: item → how many, what the run cost, what the lot is worth, and your record before it. */
-	record Run(Map<String, Long> items, double cost, double value, double best, double average, long runs, String extra, boolean test) {
+	/**
+	 * What came out of a run: item → how many, what the run cost, what the lot is worth, and your record before it.
+	 * tell: says it in chat, held back until you've seen it for yourself.
+	 */
+	record Run(Map<String, Long> items, double cost, double value, double best, double average, long runs, String extra, boolean test, Runnable tell) {
 		double profit() {
 			return value - cost;
 		}
@@ -47,7 +51,13 @@ public final class NucleusCard {
 	private static final int[] CRYSTAL_COLOURS = {0xFF3FE07A, 0xFFFF9D2E, 0xFFFFE23C, 0xFF3FB4FF, 0xFFB05CFF, 0xFFFF3F5E, 0xFFFF5FC0};
 	private static final float BLOCK = 2.5f;
 	private static final int COLS = Math.round(HEX_W / BLOCK), ROWS = Math.round(HEX_H / BLOCK) + 1;
-	static final long FLY = 440, PER = 400, PAUSE = 420, LAST = 1100, COUNT = 550, HOLD = 6500, OUT = 420;
+	/** Drilling itself: how long before it starts, for each seal, before the last one and for the last one. */
+	static final long FLY = 440, PER = 400, PAUSE = 420, LAST = 1100;
+	/** Then: the total counting up, how long it stays, and sliding away. */
+	static final long COUNT = 550, HOLD = 6500, OUT = 420;
+	/** By hand: how much of a seal has to go before the rest falls off, and how long a card waits for you. */
+	private static final float ENOUGH = 0.6f, ENOUGH_LAST = 0.75f;
+	private static final long PATIENCE = 60_000;
 	private static final Random RNG = new Random();
 
 	/** Weights in the loot bundle's drop table (out of 307,212, rolled about 17 times), from the Hypixel SkyBlock wiki. */
@@ -69,13 +79,42 @@ public final class NucleusCard {
 
 	private static Card card;
 	private static final Deque<Card> queue = new ArrayDeque<>();
-	private static long startAt, lastFrame;
+	private static long beganAt, lastFrame;
 	private static final boolean[][] drilled = new boolean[7][COLS * ROWS];
+	/** Which squares of a seal's grid are inside the hexagon. */
+	private static final boolean[] INSIDE = new boolean[COLS * ROWS];
+	private static final int INSIDE_COUNT;
+
+	static {
+		int n = 0;
+		for (int i = 0; i < INSIDE.length; i++) {
+			INSIDE[i] = inside((i % COLS + 0.5f) * BLOCK - HEX_W / 2, (i / COLS + 0.5f) * BLOCK - HEX_H / 2);
+			if (INSIDE[i]) n++;
+		}
+		INSIDE_COUNT = n;
+	}
+
 	/** Chips of crystal: x, y, speed x, speed y, life left, turn, spin, size, colour. */
 	private static final List<float[]> chips = new ArrayList<>();
-	private static final boolean[] opened = new boolean[7];
+	/** When each seal came off (0: it's still on), when the last one did, and when the card started leaving. */
+	private static final long[] openAt = new long[7];
+	private static final boolean[] touched = new boolean[7];
+	private static long finishedAt, leaveAt;
 	private static boolean paid, finished;
-	private static int beat;
+	/** You're scratching this one yourself. */
+	private static boolean byHand;
+	/** You're holding the button down. */
+	static boolean grinding;
+	/** The seal it's drilling on its own (-1: none), and since when. */
+	private static int autoSeal;
+	private static long autoFrom;
+	/** The tip of the drill on the card, the last time it bit into something, and the last time it hit the locked one. */
+	private static float tipX, tipY;
+	private static long bitAt, bumpAt, soundAt;
+	/** Where the card is on screen: it glides to where it should be. */
+	private static float atX, atY, atScale, atTurn;
+	/** Not while you're being hit. */
+	private static long calmAt;
 	/** Real cards this session, and how many were jackpots. */
 	static int sessionCards, sessionJackpots;
 
@@ -103,10 +142,15 @@ public final class NucleusCard {
 	/** A Divan run's loot is in: shows it the way you've picked in the settings. */
 	static void reveal(Run r) {
 		if (r.items().isEmpty()) return;
+		if (Config.get().allOff) {
+			r.tell().run();
+			return;
+		}
 		int how = Math.floorMod(Config.get().nucleusShow, CHOICES.length);
 		if (how == 2) how = (int) (r.runs() % 2 == 1 ? 0 : 1);
 		if (how == 0) deal(r);
-		else if (how == 1) SlotMachine.start(r.items(), r.cost(), r.value(), r.test());
+		else if (how == 1) SlotMachine.start(r.items(), r.cost(), r.value(), r.test(), r.tell());
+		else r.tell().run();
 	}
 
 	/** The same rule as the slot machine: a big profit, one really valuable thing, or an Alloy. */
@@ -158,6 +202,7 @@ public final class NucleusCard {
 		Card k = new Card(r, top, others, rarest, jackpot, stamp, col);
 		if (card == null) begin(k);
 		else if (queue.size() < 3) queue.addLast(k);
+		else r.tell().run();
 	}
 
 	private static String name(String id) {
@@ -194,25 +239,84 @@ public final class NucleusCard {
 		if (RNG.nextInt(2) == 0) items.put(seldom[RNG.nextInt(seldom.length)], 1L);
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.gui.screen() != null) mc.gui.setScreen(null);
-		deal(new Run(items, Gamble.runCost(), Gamble.worth(items), 0, 0, 1, "", true));
+		deal(new Run(items, Gamble.runCost(), Gamble.worth(items), 0, 0, 1, "", true, () -> {
+		}));
 	}
 
 	private static void begin(Card k) {
 		card = k;
-		startAt = lastFrame = System.currentTimeMillis();
+		beganAt = lastFrame = System.currentTimeMillis();
 		for (boolean[] b : drilled) Arrays.fill(b, false);
-		Arrays.fill(opened, false);
+		Arrays.fill(openAt, 0);
+		Arrays.fill(touched, false);
 		chips.clear();
-		paid = finished = false;
-		beat = -1;
+		paid = finished = grinding = false;
+		finishedAt = leaveAt = bitAt = bumpAt = 0;
+		byHand = Config.get().nucleusByHand;
+		autoSeal = -1;
+		autoFrom = beganAt + FLY;
+		atScale = 0;   // put in place by the first frame
 		Fishing.blip(SoundEvents.NOTE_BLOCK_HAT.value(), 0.6f, 0.6f);
 	}
 
-	// ---------- drawing ----------
+	/** Every tick: brings the card up for you once nothing else is open and nothing is hitting you. */
+	static void tick(Minecraft mc) {
+		if (card == null || !byHand || finishedAt > 0 || mc.player == null) return;
+		long now = System.currentTimeMillis();
+		if (mc.player.hurtTime > 0) calmAt = now + 2500;
+		if (mc.gui.screen() instanceof NucleusScreen) return;
+		if (now - beganAt > PATIENCE) drillItself();
+		else if (mc.gui.screen() == null && now >= calmAt && now - beganAt > 250) mc.gui.setScreen(new NucleusScreen());
+	}
 
-	/** When the drill starts on seal i, and how long it takes. */
-	private static long starts(int i) {
-		return FLY + i * PER + (i == 6 ? PAUSE : 0);
+	/** The drill does what's left on its own. */
+	static void drillItself() {
+		grinding = false;
+		if (!byHand) return;
+		byHand = false;
+		autoSeal = -1;
+		autoFrom = System.currentTimeMillis() + 300;
+	}
+
+	/** The card's screen has closed: slide away if it's all done, else carry on at the side by itself. */
+	static void putAway() {
+		if (card == null) return;
+		if (finishedAt > 0) {
+			if (leaveAt == 0) leaveAt = System.currentTimeMillis();
+			grinding = false;
+		} else drillItself();
+	}
+
+	/** Everything's off and counted, so a click can close it. */
+	static boolean done() {
+		return finishedAt > 0 && System.currentTimeMillis() - finishedAt > COUNT + 600;
+	}
+
+	/** What to do next, for the line under the card. */
+	static String hint() {
+		if (card == null) return "";
+		if (finishedAt > 0) return done() ? "Click to put it away" : "";
+		if (!byHand) return "";
+		if (System.currentTimeMillis() - bumpAt < 1400) return "Not yet! The other six first";
+		int left = 0;
+		for (int i = 0; i < 6; i++) if (sealed(i)) left++;
+		return left == 6 ? "Hold left click and scratch the crystals off" : left > 0 ? left + " to go, then the big one" : "Now the big one...";
+	}
+
+	/** Middle of a seal on screen, in GUI pixels (for the in-game tests). */
+	static float[] sealAt(int i) {
+		return new float[]{atX + x(i) * atScale, atY + y(i) * atScale, atScale};
+	}
+
+	static boolean sealed(int i) {
+		return openAt[i] == 0;
+	}
+
+	/** The middle one can't be touched until the rest are open. */
+	private static boolean locked(int i) {
+		if (i != 6) return false;
+		for (int j = 0; j < 6; j++) if (sealed(j)) return true;
+		return false;
 	}
 
 	private static long takes(int i) {
@@ -227,48 +331,187 @@ public final class NucleusCard {
 		return MID + AT[i][1] * STEP_Y;
 	}
 
-	private static final long DONE = FLY + 6 * PER + PAUSE + LAST;
+	/** Is this point (from a seal's middle) on the hexagon? */
+	private static boolean inside(float dx, float dy) {
+		return Math.abs(dx) <= R * 0.866f && Math.abs(dy) <= R - Math.abs(dx) * 0.577f;
+	}
 
+	// ---------- drilling ----------
+
+	/** Grinds away what's within reach of a point on the card. Returns how much went. */
+	private static int rub(int i, float px, float py, float reach, float squash) {
+		boolean[] off = drilled[i];
+		int gone = 0;
+		float left = x(i) - HEX_W / 2, top = y(i) - HEX_H / 2;
+		for (int r = 0; r < ROWS; r++) {
+			float dy = top + (r + 0.5f) * BLOCK - py;
+			if (dy * dy * squash >= reach) continue;
+			for (int c = 0; c < COLS; c++) {
+				float dx = left + (c + 0.5f) * BLOCK - px;
+				if (off[r * COLS + c] || dx * dx + dy * dy * squash >= reach) continue;
+				off[r * COLS + c] = true;
+				if (INSIDE[r * COLS + c]) gone++;
+			}
+		}
+		if (gone > 0) touched[i] = true;
+		return gone;
+	}
+
+	private static float cleared(int i) {
+		int n = 0;
+		for (int b = 0; b < INSIDE.length; b++) if (INSIDE[b] && drilled[i][b]) n++;
+		return n / (float) INSIDE_COUNT;
+	}
+
+	/** A seal falls off. */
+	private static void open(int i, long now) {
+		if (!sealed(i)) return;
+		Arrays.fill(drilled[i], true);
+		touched[i] = true;
+		openAt[i] = now;
+		int n = 0;
+		for (int j = 0; j < 7; j++) if (!sealed(j)) n++;
+		boolean good = card.finds().get(i).value() >= 1_000_000;
+		Fishing.blip(SoundEvents.AMETHYST_BLOCK_CHIME, 0.8f + n * 0.09f, good ? 1f : 0.55f);
+		for (int c = 0; c < (good ? 26 : 9); c++) chip(x(i), y(i), CRYSTAL_COLOURS[i], good ? 150 : 90);
+		if (n == 7) finishedAt = now;
+	}
+
+	/** Drilling on its own: one seal after another, back and forth, the middle one slower. */
+	private static void auto(long now) {
+		if (finishedAt > 0 || now < autoFrom) return;
+		if (autoSeal < 0) {
+			for (int i = 6; i >= 0; i--) if (sealed(i)) autoSeal = i;
+			if (autoSeal == 6) autoFrom += PAUSE;
+			if (autoSeal < 0 || now < autoFrom) return;
+		}
+		int i = autoSeal;
+		float p = Math.min(1, (now - autoFrom) / (float) takes(i)), rub = Math.min(1, p / 0.88f);
+		double turns = i == 6 ? 6.5 : 4.5;
+		int gone = 0;
+		for (int step = 0; step <= 40; step++) {   // everywhere it has been so far, so a slow frame doesn't leave gaps
+			float q = rub * step / 40f;
+			tipX = x(i) + (float) Math.cos(q * turns * Math.PI) * 19;
+			tipY = y(i) - HEX_H / 2 + 4 + q * (HEX_H - 8);
+			gone += rub(i, tipX, tipY, 74, 1.5f);
+		}
+		if (gone > 0) bite(gone, i, now, p);
+		if (p >= 1) {
+			open(i, now);
+			autoFrom += takes(i);
+			autoSeal = -1;
+		}
+	}
+
+	/** You, with the mouse (in the card's own units). */
+	private static void hand(float mx, float my, long now) {
+		float fromX = tipX, fromY = tipY;
+		tipX = mx;
+		tipY = my;
+		if (!grinding || finishedAt > 0) return;
+		int steps = Math.max(1, (int) Math.ceil(Math.hypot(mx - fromX, my - fromY) / 1.5)), gone = 0, on = -1;
+		boolean bumped = false;
+		for (int s = 0; s <= steps; s++) {   // all the way from where the mouse was, so a quick swipe doesn't skip
+			float px = fromX + (mx - fromX) * s / steps, py = fromY + (my - fromY) * s / steps;
+			for (int i = 0; i < 7; i++) {
+				if (!sealed(i) || Math.abs(px - x(i)) > HEX_W / 2 + 8 || Math.abs(py - y(i)) > HEX_H / 2 + 8) continue;
+				if (locked(i)) {
+					bumped |= inside(px - x(i), py - y(i));
+					continue;
+				}
+				int n = rub(i, px, py, 60, 1);
+				if (n > 0) on = i;
+				gone += n;
+			}
+		}
+		if (gone > 0) bite(gone, on, now, on == 6 ? cleared(6) : 0);
+		for (int i = 0; i < 7; i++) if (sealed(i) && touched[i] && cleared(i) >= (i == 6 ? ENOUGH_LAST : ENOUGH)) open(i, now);
+		if (bumped && gone == 0 && now - bumpAt > 450) {
+			bumpAt = now;
+			Fishing.blip(SoundEvents.NOTE_BLOCK_HAT.value(), 0.5f, 0.7f);
+			for (int n = 0; n < 4; n++) chip(mx, my, 0xFFFFFFFF, 70);
+		}
+	}
+
+	/** The drill has bitten into seal i: chips and a noise. */
+	private static void bite(int gone, int i, long now, float p) {
+		bitAt = now;
+		for (int n = 0; n < Math.min(5, gone); n++) chip(tipX, tipY, CRYSTAL_COLOURS[i], 70);
+		if (now - soundAt < 62) return;
+		soundAt = now;
+		Fishing.blip(SoundEvents.NOTE_BLOCK_HAT.value(), 0.55f + RNG.nextFloat() * 0.25f + (i == 6 ? p * 0.7f : 0), 0.3f);
+	}
+
+	// ---------- drawing ----------
+
+	/** Over the game, at the side: while it drills itself, or waits for you to close whatever is open. */
 	static void render(GuiGraphicsExtractor g, Font font) {
+		if (card == null || Minecraft.getInstance().gui.screen() instanceof NucleusScreen) return;
+		paint(g, font, g.guiWidth(), g.guiHeight(), false, 0, 0);
+	}
+
+	/** One frame. big: in the middle of the screen with the mouse on it, else at the side. */
+	static void paint(GuiGraphicsExtractor g, Font font, int w, int h, boolean big, double mouseX, double mouseY) {
 		Card k = card;
 		if (k == null) return;
-		long now = System.currentTimeMillis(), t = now - startAt;
+		long now = System.currentTimeMillis();
 		float dt = Math.max(0, Math.min(0.1f, (now - lastFrame) / 1000f));
 		lastFrame = now;
-		long gone = DONE + COUNT + HOLD;
-		if (t > gone + OUT) {
+		if (finishedAt > 0 && leaveAt == 0 && !big && now - finishedAt > COUNT + HOLD) leaveAt = now;
+		if (leaveAt > 0 && now - leaveAt > OUT) {
 			card = null;
 			Card next = queue.pollFirst();
 			if (next != null) begin(next);
 			return;
 		}
-		int w = g.guiWidth(), h = g.guiHeight();
-		float scale = Math.max(0.5f, Math.min(1.15f, Math.min((h - 16f) / (H + 8), w / 3.5f / W)));
-		float x = w - (W / 2f + 10) * scale, y = h / 2f, rot = 1.6f, alpha = 1;
-		if (t < FLY) {
-			float p = (float) DropCard.easeOutBack(t / (double) FLY, 1.2);
-			x += (1 - p) * (W * scale + 40);
-			rot += (1 - p) * 16;
-		} else if (t > gone) {
-			float p = (t - gone) / (float) OUT;
-			x += p * p * (W * scale + 50);
-			rot += p * 10;
+		float side = Math.max(0.5f, Math.min(1.15f, Math.min((h - 16f) / (H + 8), w / 3.5f / W)));
+		float toScale = big ? Math.max(0.5f, Math.min((h - 30f) / H, w * 0.7f / W)) : side, toX = big ? w / 2f : w - (W / 2f + 10) * side, toY = big ? (h - 18) / 2f : h / 2f, toTurn = big ? 0 : 1.6f;
+		if (atScale == 0) {
+			atX = w + W * side;
+			atY = h / 2f;
+			atScale = side;
+			atTurn = 17;
+		}
+		float alpha = 1;
+		if (leaveAt > 0) {
+			float p = (now - leaveAt) / (float) OUT;
+			toX = w + W * side;
+			toTurn = 12;
 			alpha = 1 - p * 0.7f;
 		}
-		int at = -1;   // which seal the drill is on
-		for (int i = 0; i < 7; i++) if (t >= starts(i) && t < starts(i) + takes(i)) at = i;
-		if (at >= 0) {   // everything rattles while it drills, more on the last one
-			float shake = at == 6 ? 1.1f : 0.5f;
+		float glide = 1 - (float) Math.exp(-dt * 11);
+		atX += (toX - atX) * glide;
+		atY += (toY - atY) * glide;
+		atScale += (toScale - atScale) * glide;
+		atTurn += (toTurn - atTurn) * glide;
+		if (big && Math.abs(atTurn) < 0.05f && Math.abs(atScale - toScale) < 0.004f) {   // settled: dead straight, so the words are crisp
+			atX = toX;
+			atY = toY;
+			atScale = toScale;
+			atTurn = 0;
+		}
+		if (!byHand) auto(now);
+		else if (big) {
+			double turn = Math.toRadians(-atTurn), dx = (mouseX - atX) / atScale, dy = (mouseY - atY) / atScale;
+			hand((float) (dx * Math.cos(turn) - dy * Math.sin(turn)), (float) (dx * Math.sin(turn) + dy * Math.cos(turn)), now);
+		}
+		if (card == null) return;
+
+		boolean biting = now - bitAt < 90;
+		float x = atX, y = atY;
+		if (biting && finishedAt == 0) {   // everything rattles while it drills, more on the last one
+			float shake = (locked(6) ? 0.5f : 1.1f) * (big ? 1.2f : 1);
 			x += (RNG.nextFloat() - 0.5f) * shake;
 			y += (RNG.nextFloat() - 0.5f) * shake;
 		}
+		long after = finishedAt > 0 ? now - finishedAt : -1;
 		var pose = g.pose();
 		pose.pushMatrix();
 		pose.translate(x, y);
-		pose.rotate((float) Math.toRadians(rot));
-		pose.scale(scale, scale);
-		if (k.jackpot() && t > DONE) {
-			float in = Math.min(1, (t - DONE) / 300f) * alpha;
+		if (atTurn != 0) pose.rotate((float) Math.toRadians(atTurn));
+		pose.scale(atScale, atScale);
+		if (k.jackpot() && after > 0) {
+			float in = Math.min(1, after / 300f) * alpha;
 			pose.pushMatrix();
 			pose.rotate((float) (now % 16_000 / 16_000.0 * Math.PI * 2));
 			TrophyCard.tex(g, LootWheel.RAYS, -190, -190, 380, 380, DropCard.a(DropCard.hue(now % 5000 / 5000f), 0.8f * in));
@@ -276,12 +519,12 @@ public final class NucleusCard {
 			TrophyCard.tex(g, LootWheel.GLOW, -170, -170, 340, 340, DropCard.a(0xFFFFE9A8, 0.4f * in));
 		}
 		TrophyCard.tex(g, ui("ticket"), -W / 2f, -H / 2f, W, H, DropCard.a(0xFFFFFFFF, alpha));
-		header(g, font, k, t, alpha);
-		for (int i = 0; i < 7; i++) seal(g, font, k, i, now, t, alpha);
-		if (at >= 0) drill(g, k, at, (t - starts(at)) / (float) takes(at));
-		meter(g, font, k, t, alpha);
-		if (!finished && t >= DONE) finish(k);
-		if (!k.stamp().isEmpty() && t > DONE + COUNT) stamp(g, font, k, t - DONE - COUNT, alpha);
+		header(g, font, k, after, alpha);
+		for (int i = 0; i < 7; i++) seal(g, font, k, i, now, alpha);
+		if (finishedAt == 0 && (byHand ? big : autoSeal >= 0 && now >= autoFrom)) drill(g, biting);
+		meter(g, font, k, now, after, alpha);
+		if (!finished && finishedAt > 0) finish(k);
+		if (!k.stamp().isEmpty() && after > COUNT) stamp(g, font, k, after - COUNT, alpha);
 		g.nextStratum();
 		for (int i = chips.size() - 1; i >= 0; i--) {
 			float[] c = chips.get(i);
@@ -306,24 +549,24 @@ public final class NucleusCard {
 		pose.popMatrix();
 	}
 
-	private static void header(GuiGraphicsExtractor g, Font font, Card k, long t, float alpha) {
+	private static void header(GuiGraphicsExtractor g, Font font, Card k, long after, float alpha) {
 		// the stamp goes where the title was
-		float title = k.stamp().isEmpty() ? 1 : 1 - Math.max(0, Math.min(1, (t - DONE - COUNT) / 90f));
+		float title = k.stamp().isEmpty() ? 1 : 1 - Math.max(0, Math.min(1, (after - COUNT) / 90f));
 		if (title > 0.02f) DropCard.centred(g, font, "GEODE SCRATCH", -H / 2f + 14, 1.2f, DropCard.a(0xFFF3E8FF, title * alpha));
-		DropCard.centred(g, font, k.run().test() ? "TEST CARD" : "NUCLEUS RUN " + Trackers.num(k.run().runs()), -H / 2f + 30, 0.6f, DropCard.a(0xFFB9A6E8, alpha));
+		DropCard.centred(g, font, byHand && finishedAt == 0 && !(Minecraft.getInstance().gui.screen() instanceof NucleusScreen) && Minecraft.getInstance().gui.screen() != null ? "CLOSE THIS TO SCRATCH IT" : k.run().test() ? "TEST CARD" : "NUCLEUS RUN " + Trackers.num(k.run().runs()), -H / 2f + 30, 0.6f, DropCard.a(0xFFB9A6E8, alpha));
 	}
 
 	/** One hexagon: the find, its rim, and whatever's left of the crystal over it. */
-	private static void seal(GuiGraphicsExtractor g, Font font, Card k, int i, long now, long t, float alpha) {
+	private static void seal(GuiGraphicsExtractor g, Font font, Card k, int i, long now, float alpha) {
 		Find f = k.finds().get(i);
 		float cx = x(i), cy = y(i);
-		boolean touched = t >= starts(i), clear = t >= starts(i) + takes(i);
+		boolean clear = !sealed(i);
 		TrophyCard.tex(g, ui("hex"), cx - HEX_W / 2, cy - HEX_H / 2, HEX_W, HEX_H, DropCard.a(0xFFFFFFFF, alpha));
 		int worth = rim(f);
 		var pose = g.pose();
-		if (touched) {
-			long since = t - starts(i) - takes(i);
-			float pop = since < 0 ? 1 : 1 + 0.35f * (float) Math.max(0, 1 - since / 260.0);
+		if (touched[i]) {
+			long since = now - openAt[i];
+			float pop = !clear ? 1 : 1 + 0.35f * (float) Math.max(0, 1 - since / 260.0);
 			if (clear && f.value() >= 1_000_000) TrophyCard.tex(g, LootWheel.GLOW, cx - 26, cy - 34, 52, 52, DropCard.a(worth, 0.5f * alpha));
 			pose.pushMatrix();
 			pose.translate(cx, cy - 9);
@@ -346,10 +589,10 @@ public final class NucleusCard {
 			if (f.value() > 0) TrophyCard.mid(g, font, Flips.coins(f.value()), cx, cy + 15.2f, 0.55f, DropCard.a(0xFFFFD34D, alpha));
 		}
 		if (clear) TrophyCard.tex(g, ui("rim"), cx - 37, cy - 41, 74, 82, DropCard.a(worth, (f.value() >= 1_000_000 ? 0.8f + 0.2f * (float) Math.sin(now / 200.0) : 0.55f) * alpha));
-		else crystal(g, i, cx, cy, now, touched, alpha);
-		// the middle one hums before it opens, and gives a little away if something good is under it
-		if (i == 6 && !clear && t > starts(6) - PAUSE) {
-			float pulse = 0.5f + 0.5f * (float) Math.sin((t - starts(6)) / 70.0);
+		else crystal(g, i, cx, cy, now, touched[i], alpha);
+		// the middle one hums once it's the only one left, and gives a little away if something good is under it
+		if (i == 6 && !clear && !locked(6)) {
+			float pulse = 0.5f + 0.5f * (float) Math.sin(now / 70.0);
 			int col = f.value() >= SlotMachine.JACKPOT_ITEM || k.jackpot() ? DropCard.hue(now % 900 / 900f) : f.value() >= 1_000_000 ? worth : 0xFFFFFFFF;
 			TrophyCard.tex(g, ui("rim"), cx - 37, cy - 41, 74, 82, DropCard.a(col, (0.45f + 0.55f * pulse) * alpha));
 		}
@@ -386,39 +629,16 @@ public final class NucleusCard {
 		}
 	}
 
-	/** The drill grinding seal i away (p from 0 to 1). */
-	private static void drill(GuiGraphicsExtractor g, Card k, int i, float p) {
-		float cx = x(i), cy = y(i), rub = Math.min(1, p / 0.88f), px = 0, py = 0;
-		double turns = i == 6 ? 6.5 : 4.5;
-		boolean[] off = drilled[i];
-		int gone = 0;
-		for (int step = 0; step <= 40; step++) {   // everywhere it has been so far, so a slow frame doesn't leave gaps
-			float q = rub * step / 40f;
-			double sweep = q * turns * Math.PI;
-			px = cx + (float) Math.cos(sweep) * 19;
-			py = cy - HEX_H / 2 + 4 + q * (HEX_H - 8);
-			for (int r = 0; r < ROWS; r++) for (int c = 0; c < COLS; c++) {
-				float dx = cx - HEX_W / 2 + (c + 0.5f) * BLOCK - px, dy = cy - HEX_H / 2 + (r + 0.5f) * BLOCK - py;
-				if (dx * dx + dy * dy * 1.5f < 74 && !off[r * COLS + c]) {
-					off[r * COLS + c] = true;
-					gone++;
-				}
-			}
-		}
-		if (p > 0.88f) Arrays.fill(off, true);
-		for (int n = 0; n < Math.min(5, gone); n++) chip(px, py, CRYSTAL_COLOURS[i], 70);
-		int tick = i * 100 + (int) (p * (i == 6 ? 14 : 6));
-		if (tick != beat) {
-			beat = tick;
-			Fishing.blip(SoundEvents.NOTE_BLOCK_HAT.value(), 0.55f + RNG.nextFloat() * 0.25f + (i == 6 ? p * 0.7f : 0), 0.3f);
-		}
+	/** The drill, its tip where it's working. It only spins while it bites. */
+	private static void drill(GuiGraphicsExtractor g, boolean biting) {
 		g.nextStratum();
+		float shake = biting ? 1 : 0;
 		var pose = g.pose();
 		pose.pushMatrix();
-		pose.translate(px + (RNG.nextFloat() - 0.5f), py + (RNG.nextFloat() - 0.5f));
-		pose.rotate((float) Math.toRadians(-32 + 6 * Math.cos(rub * turns * Math.PI)));
+		pose.translate(tipX + (RNG.nextFloat() - 0.5f) * shake, tipY + (RNG.nextFloat() - 0.5f) * shake);
+		pose.rotate((float) Math.toRadians(-32 + (biting ? 5 * Math.sin(System.currentTimeMillis() / 45.0) : 0)));
 		pose.scale(0.95f, 0.95f);
-		int frame = (int) (System.currentTimeMillis() / 28 % 4);
+		int frame = biting || grinding ? (int) (System.currentTimeMillis() / 28 % 4) : 0;
 		TrophyCard.tex(g, ui("drill"), -4, -20, 48, 40, frame / 4f, 0, 0.25f, 1, 0xFFFFFFFF);
 		pose.popMatrix();
 	}
@@ -430,26 +650,17 @@ public final class NucleusCard {
 	}
 
 	/** What's been found so far; anything that didn't get a seal of its own joins in at the end. */
-	private static double sofar(Card k, long t) {
+	private static double sofar(Card k, long now, long after) {
 		double v = 0;
-		for (int i = 0; i < 7; i++) {
-			if (t < starts(i) + takes(i)) continue;
-			v += k.finds().get(i).value() * DropCard.easeOutCubic(Math.min(1, (t - starts(i) - takes(i)) / 260.0));
-			if (!opened[i]) {
-				opened[i] = true;
-				boolean good = k.finds().get(i).value() >= 1_000_000;
-				Fishing.blip(SoundEvents.AMETHYST_BLOCK_CHIME, 0.8f + i * 0.09f, good ? 1f : 0.55f);
-				for (int n = 0; n < (good ? 26 : 8); n++) chip(x(i), y(i), CRYSTAL_COLOURS[i], good ? 150 : 90);
-			}
-		}
-		if (t > DONE) v += (k.run().value() - v) * DropCard.easeOutCubic(Math.min(1, (t - DONE) / (double) COUNT));
+		for (int i = 0; i < 7; i++) if (!sealed(i)) v += k.finds().get(i).value() * DropCard.easeOutCubic(Math.min(1, (now - openAt[i]) / 260.0));
+		if (after > 0) v += (k.run().value() - v) * DropCard.easeOutCubic(Math.min(1, after / (double) COUNT));
 		return v;
 	}
 
 	/** The meter: what you've found, against what the run cost. */
-	private static void meter(GuiGraphicsExtractor g, Font font, Card k, long t, float alpha) {
+	private static void meter(GuiGraphicsExtractor g, Font font, Card k, long now, long after, float alpha) {
 		Run r = k.run();
-		double got = sofar(k, t), full = Math.max(1, Math.max(r.cost() * 1.3, got * 1.04));   // only what's been found so far, so it doesn't give the end away
+		double got = sofar(k, now, after), full = Math.max(1, Math.max(r.cost() * 1.3, got * 1.04));   // only what's been found so far, so it doesn't give the end away
 		boolean over = r.cost() > 0 && got >= r.cost();
 		if (over && !paid) {
 			paid = true;
@@ -470,8 +681,8 @@ public final class NucleusCard {
 			float half = font.width(s) * 0.275f;
 			TrophyCard.mid(g, font, s, Math.max(x0 + half, Math.min(-x0 - half, notch)), y + 8, 0.55f, DropCard.a(0xFFB9A6E8, alpha));
 		}
-		if (t < DONE + COUNT * 0.6) return;
-		float in = Math.min(1, (t - DONE - COUNT * 0.6f) / 250f) * alpha;
+		if (after < COUNT * 0.6) return;
+		float in = Math.min(1, (after - COUNT * 0.6f) / 250f) * alpha;
 		if (r.cost() > 0) DropCard.centred(g, font, r.profit() >= 0 ? Stonks.signed(r.profit()) + " profit" : Flips.coins(-r.profit()) + " short", y + 15, 0.85f, DropCard.a(r.profit() >= 0 ? 0xFF7DFFB0 : 0xFFFF8A8A, in));
 		String line = !k.rarest().isEmpty() ? k.rarest() : k.others() > 0 ? "and " + k.others() + " smaller thing" + (k.others() == 1 ? "" : "s") + (r.extra().isEmpty() ? "" : " · " + r.extra()) : r.extra();
 		String avg = r.runs() > 1 && !r.test() ? "your average " + Stonks.signed(r.average()) : "";
@@ -481,6 +692,7 @@ public final class NucleusCard {
 
 	private static void finish(Card k) {
 		finished = true;
+		k.run().tell().run();
 		if (!k.run().test()) {
 			Trophies.unlock("first_spin");
 			if (k.jackpot()) Trophies.unlock("jackpot");

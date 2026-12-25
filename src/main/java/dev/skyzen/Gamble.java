@@ -346,7 +346,12 @@ public final class Gamble {
 			Map<String, Long> loot = new LinkedHashMap<>();
 			for (Map.Entry<String, Long> e : items.entrySet()) loot.merge(e.getKey().startsWith("?") ? key(e.getKey().substring(1)) : e.getKey(), e.getValue(), Long::sum);
 			double cost = runCost(), made = worth(loot), profit = made - cost;
-			NucleusCard.Run r = new NucleusCard.Run(loot, cost, made, a.best, run > 1 ? (a.made - a.spent) / (run - 1) : 0, run, also, false);
+			NucleusCard.Run r = new NucleusCard.Run(loot, cost, made, a.best, run > 1 ? (a.made - a.spent) / (run - 1) : 0, run, also, false, () -> {
+				if (c.gambleChat) Trackers.chat(Component.literal("[SZ] Divan run: ").withStyle(ChatFormatting.GOLD)
+						.append(Component.literal("cost " + Flips.coins(cost) + ", loot " + Flips.coins(made) + " → ").withStyle(ChatFormatting.GRAY))
+						.append(Component.literal(Stonks.signed(profit)).withStyle(profit >= 0 ? ChatFormatting.GREEN : ChatFormatting.RED)));
+				if (loot.containsKey("DIVAN_ALLOY")) Catches.addEvent("gamble", "DIVAN'S ALLOY!", "From your Divan run", 5);
+			});
 			a.spent += cost;
 			a.made += made;
 			if (profit > a.best) {
@@ -354,18 +359,15 @@ public final class Gamble {
 				a.bestText = "Divan run, " + Stonks.signed(profit);
 			}
 			net.minecraft.client.Minecraft.getInstance().execute(() -> NucleusCard.reveal(r));
-			if (c.gambleChat) Trackers.chat(Component.literal("[SZ] Divan run: ").withStyle(ChatFormatting.GOLD)
-					.append(Component.literal("cost " + Flips.coins(cost) + ", loot " + Flips.coins(made) + " → ").withStyle(ChatFormatting.GRAY))
-					.append(Component.literal(Stonks.signed(profit)).withStyle(profit >= 0 ? ChatFormatting.GREEN : ChatFormatting.RED)));
 			Config.save();
 		};
 		for (Map.Entry<String, Long> e : items.entrySet()) a.items.merge(e.getKey(), e.getValue(), Long::sum);
 		long frags = items.getOrDefault("DIVAN_FRAGMENT", 0L), alloys = items.getOrDefault("DIVAN_ALLOY", 0L);
 		g.divanFragments += frags;
 		g.divanAlloys += alloys;
-		if (alloys > 0) {
-			if (c.nucleusShow != 3) Catches.addEvent("gamble", "DIVAN'S ALLOY!", "From your Divan run", 5);   // the scratch card or slot machine celebrates it
-			else bigWin("DIVAN'S ALLOY!", "From your Divan run", 5);
+		if (alloys > 0 && c.nucleusShow == 3) {   // otherwise the scratch card or slot machine celebrates it
+			Catches.showTitle("DIVAN'S ALLOY!", "From your Divan run", Catches.RARITY_COLORS[5], 4000);
+			net.minecraft.client.Minecraft.getInstance().execute(() -> Fishing.playAlert(Fishing.soundIndex("Fanfare")));
 		}
 		if (Prices.ready()) price.run();
 		else Trackers.value("JUNGLE_KEY", 0, v -> price.run());

@@ -2,7 +2,9 @@
 
 A client-side Fabric mod for Hypixel SkyBlock on Minecraft **26.2** and **26.3**.
 
-**New in 1.10.0:** nucleus runs get their own scratch card. A cracked geode slides in with seven crystal seals, a drill grinds them off one by one, and a meter shows whether the run paid for itself. [More below](#new-in-1100).
+**New in 1.11.0:** you scratch the nucleus card yourself now. The geode comes up in the middle of your screen, you hold the drill, and the big one in the middle stays locked until the other six are open. [More below](#new-in-1110).
+
+**1.10.0:** nucleus runs get their own scratch card, with a meter that shows whether the run paid for itself. Plus a version for Minecraft 26.3. [More below](#new-in-1100).
 
 **1.9.0:** trophies are collectable cards now. There are 63 of them, each with its own picture, and a leather binder to keep them in (`/sz binder`). Your 18 best drops go in the back. [More below](#new-in-190).
 
@@ -94,13 +96,26 @@ Copy the Skyzen jar and Fabric API into your mods folder, and **delete the old S
 
 If you used Flip Finder Link before, delete `flipfinder-link-*.jar`. Skyzen replaces it and takes over your settings and Stonks history.
 
+## New in 1.11.0
+
+### Scratch it yourself
+
+![Scratching a geode](docs/scratch.png)
+
+- After a nucleus run the geode comes up in the middle of your screen and **your mouse is the drill**. Hold left click and rub the crystals off. Clear enough of one and the rest falls away.
+- The **middle one is locked** until the other six are open, so your best find is always last.
+- It waits if you've got something else open (chat, your inventory) or something is hitting you, and comes up when you're clear.
+- **Space** lets the drill do the rest in front of you. **Esc** puts the card to the side, where it finishes by itself, so you never miss your loot.
+- Rather watch? Turn off **Scratch it yourself** in `/sz` → Gambling and it drills itself at the side like before.
+- Skyzen's "Divan run" line in chat waits until you've finished the card (or the reels have stopped), so it doesn't give the ending away.
+
 ## New in 1.10.0
 
 ### Nucleus scratch cards (`/sz nucleus`)
 
 ![A jackpot on the nucleus scratch card](docs/nucleus.png)
 
-- After every Crystal Nucleus run a **cracked geode** slides in with seven crystal seals, one for each gemstone in the Crystal Hollows. A **drill** grinds them off, and your most valuable find is in the middle, last. If the middle one starts glowing, there's something good under it.
+- After every Crystal Nucleus run a **cracked geode** slides in with seven crystal seals, one for each gemstone in the Crystal Hollows. A **drill** grinds them off (you hold it, since 1.11.0), and your most valuable find is in the middle, last. If the middle one starts glowing, there's something good under it.
 - A **meter** counts up what you've found against **what the run cost** (Jungle Key, Precursor Apparatus or its parts, Goblin Egg), then says how much you made or how far short you were.
 - Rare finds show their odds, like "Quick Claw: 1 in 362 runs".
 - It keeps your average, and stamps runs that paid off, your best run yet and jackpots (10M+ profit, a single find worth 5M+, or a Divan's Alloy).
@@ -262,7 +277,7 @@ Your session as story slides: time played, coins made, best drop, bosses, Zealot
 | Flips | Chat alerts, alert sound, hotbar line, your open key, link status, open the web page |
 | Stonks | Which price to use, round-ending warning, totals, history |
 | Drops | Rare drop alerts (off, while fishing, always), **what a drop must be worth**, title, sound, loudness, drop cards, your best pulls |
-| Gambling | Dragon loot wheel (spin length, hide loot, ticking, position, size, test), what a Divan run shows (scratch card, slot machine, take turns, nothing), dragon / dice / Divan tracker |
+| Gambling | Dragon loot wheel (spin length, hide loot, ticking, position, size, test), what a Divan run shows (scratch card, slot machine, take turns, nothing), scratching the card yourself, dragon / dice / Divan tracker |
 | Items | Prices on tooltips, NPC pays more, shop value, upgrades left, accessory colours, drop guard, inventory, trade prices, coin log, goals |
 | Chests | Remember chests, best chest box, beam on it |
 | Slayer | Slayer box, kill times, spawn and mini-boss alerts, RNG meter odds, Sven's possessed wolf, sessions and bests |
