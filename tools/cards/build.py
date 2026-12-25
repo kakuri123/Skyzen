@@ -3,7 +3,7 @@ import sys, os, zlib
 from kit import *
 import scenes1
 S = dict(scenes1.S)
-for m in ('scenes2', 'scenes3'):
+for m in ('scenes2', 'scenes3', 'scenes4', 'scenes5'):
     try: S.update(__import__(m).S)
     except ImportError: pass
 out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../src/main/resources/assets/skyzen/textures/gui/cards')

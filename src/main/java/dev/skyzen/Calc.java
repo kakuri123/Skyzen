@@ -28,6 +28,10 @@ public final class Calc {
 	static Component command(String expr) {
 		try {
 			double v = eval(expr);
+			if (expr.replace(" ", "").equals("9+10")) {
+				Trophies.unlock("secret_sum");
+				return Component.literal("[SZ] " + expr.trim() + " = ").withStyle(ChatFormatting.GRAY).append(Component.literal("21").withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD));
+			}
 			String exact = Math.abs(v) >= 1e15 ? String.format(Locale.ROOT, "%.4g", v)
 					: v == Math.rint(v) ? String.format(Locale.ROOT, "%,d", (long) v) : String.format(Locale.ROOT, "%,.4f", v).replaceAll("0+$", "").replaceAll("\\.$", "");
 			return Component.literal("[SZ] " + expr.trim() + " = ").withStyle(ChatFormatting.GRAY)

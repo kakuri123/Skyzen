@@ -90,6 +90,7 @@ public final class SlotMachine {
 
 	/** /sz slots: a test spin with a made-up bundle. */
 	static void test() {
+		Trophies.tested();
 		Map<String, Long> items = new LinkedHashMap<>();
 		String[] pool = {"FLAWLESS_AMBER_GEM", "FINE_JADE_GEM", "FLAWLESS_SAPPHIRE_GEM", "DIVAN_FRAGMENT", "GEMSTONE_MIXTURE", "TREASURITE", "FINE_AMETHYST_GEM", "JUNGLE_HEART"};
 		for (String id : pool) if (RNG.nextInt(3) > 0) items.put(id, 1L + RNG.nextInt(4));

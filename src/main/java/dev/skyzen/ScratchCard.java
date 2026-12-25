@@ -169,6 +169,7 @@ public final class ScratchCard {
 
 	/** /sz diana card: a made-up one. */
 	static void test() {
+		Trophies.tested();
 		Config.DianaStats s = new Config.DianaStats();
 		s.burrows = 100;
 		s.chains = 10;

@@ -97,6 +97,13 @@ public final class Config {
 		public int rarity, nth;
 	}
 
+	/** One of today's jobs: what kind, how much of it, how far you are. */
+	public static final class Job {
+		public String kind = "";
+		public double goal, have;
+		public boolean done, swapped;
+	}
+
 	public static final class DragonFight {
 		public long at;
 		public String type = "", drop = "";
@@ -571,7 +578,33 @@ public final class Config {
 	public java.util.Set<String> trophySeen = new java.util.LinkedHashSet<>();
 	/** Kuudras beaten, and slams stepped out of, for the trophies. */
 	public long kuudraRuns, kuudraDodges;
-	/** Your most valuable drops, dearest first (up to 18: two binder pages). */
+	/** For the trophies: sea creatures caught, how many were Legendary or better, trophy fish kinds, the best tier (1 bronze to 4 diamond). */
+	public long seaCreatures, seaLegendary;
+	public java.util.Set<String> trophyFishKinds = new java.util.LinkedHashSet<>();
+	public int trophyFishBest;
+	/** Bazaar orders filled, auctions sold, and the most one went for. */
+	public long bazaarFills, auctionsSold;
+	public double auctionBest;
+	/** The last day you played (2026-12-25), days in a row up to then, the longest run, and time played in all. */
+	public String playDay = "";
+	public int playStreak, playStreakBest;
+	public long playMs;
+	/** Card packs waiting to be opened, opened so far, and packs since the last Rainbow or better. */
+	public int packs, goldPacks, packsOpened, packPity;
+	/** Cards that weren't an upgrade: every ten make a new pack. */
+	public int spareCards;
+	/** What packs have been given out for: card IDs, and "set:3" for a finished set. */
+	public java.util.Set<String> packsFor = new java.util.LinkedHashSet<>();
+	/** Card ID → the best finish you've pulled for it: index into Packs.FINISHES. */
+	public Map<String, Integer> finishes = new LinkedHashMap<>();
+	/** Today's three jobs. */
+	public boolean dailyJobs = true;
+	public String jobDay = "";
+	public boolean jobsPaid;
+	public List<Job> jobs = new ArrayList<>();
+	/** The binder's leather: a Covers ID. */
+	public String binderCover = "";
+	/** Your most valuable drops, dearest first (up to 27: three binder pages). */
 	public List<Pull> bestPulls = new ArrayList<>();
 	/** The slide-in note when you unlock a trophy. */
 	public boolean trophyToasts = true;
@@ -748,6 +781,17 @@ public final class Config {
 			c.dungeonClass = Math.floorMod(c.dungeonClass, Goldor.CLASS_CHOICES.length);
 			c.trophies.values().removeIf(v -> v == null);
 			if (c.trophySeen == null) c.trophySeen = new java.util.LinkedHashSet<>();
+			if (c.trophyFishKinds == null) c.trophyFishKinds = new java.util.LinkedHashSet<>();
+			if (c.playDay == null) c.playDay = "";
+			if (c.packsFor == null) c.packsFor = new java.util.LinkedHashSet<>();
+			if (c.finishes == null) c.finishes = new LinkedHashMap<>();
+			c.finishes.values().removeIf(v -> v == null || v < 1 || v >= Packs.FINISHES.length);
+			c.packs = Math.max(0, c.packs);
+			c.goldPacks = Math.max(0, c.goldPacks);
+			if (c.jobDay == null) c.jobDay = "";
+			if (c.jobs == null) c.jobs = new ArrayList<>();
+			c.jobs.removeIf(j -> j == null || Jobs.kind(j.kind) == null || j.goal <= 0);
+			if (c.binderCover == null) c.binderCover = "";
 			if (c.bestPulls == null) c.bestPulls = new ArrayList<>();
 			c.bestPulls.removeIf(p -> p == null || p.name == null || p.name.isBlank());
 			for (Pull p : c.bestPulls) {

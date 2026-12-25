@@ -128,6 +128,7 @@ public final class Catches {
 
 		if (DOUBLE_HOOK.matcher(msg).find()) {
 			doubleHookAt = now;
+			Trophies.unlock("fi_double");
 			if (c.doubleHook) alert("double", "Double Hook!", "Two sea creatures on this catch", 3);
 			return;
 		}
@@ -135,6 +136,11 @@ public final class Catches {
 		if (cr != null) {
 			lastFishingAt = now;
 			sessionCreatures++;
+			int n = now - doubleHookAt < 3000 ? 2 : 1;
+			c.seaCreatures += n;
+			if (cr.rarity() >= 4) c.seaLegendary += n;
+			Config.save();
+			if (cr.name().endsWith("Shark")) Trophies.unlock("fi_shark");
 			if (cr.rarity() >= 5) {
 				sessionMythics++;
 				Trophies.unlock("mythic_sc");
@@ -151,6 +157,9 @@ public final class Catches {
 			int tier = indexOf(TROPHY_TIERS, tierName);
 			int min = switch (Math.floorMod(c.trophyFish, 4)) { case 1 -> 3; case 2 -> 2; case 3 -> 1; default -> 99; };
 			if (tier == 3) Trophies.unlock("diamond_fish");
+			c.trophyFishBest = Math.max(c.trophyFishBest, tier + 1);
+			c.trophyFishKinds.add(fish);
+			Config.save();
 			if (tier >= min) alert("trophy", fish + " " + tierName, "Trophy fish", tier == 3 ? 5 : tier == 2 ? 4 : 2);
 			return;
 		}

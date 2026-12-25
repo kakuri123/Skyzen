@@ -117,6 +117,8 @@ public class SettingsScreen extends Screen {
 				new Head("Trophies and Wrapped"),
 				new Toggle("New card notes", () -> "Drops the card in when you unlock a trophy.", () -> c.trophyToasts, v -> c.trophyToasts = v),
 				new Action("Trophy binder", () -> Trophies.summary(), () -> "Open", () -> minecraft.gui.setScreen(new BinderScreen(this))),
+				new Action("Card packs", Packs::summary, () -> "Open", () -> minecraft.gui.setScreen(new PackScreen(this))),
+				new Toggle("Daily jobs", () -> "Three a day from what you play. Each pays a card pack.", () -> c.dailyJobs, v -> c.dailyJobs = v),
 				new Action("Session Wrapped", () -> "Your session as story slides.", () -> "Show", () -> {
 					minecraft.gui.setScreen(null);
 					Trackers.chat(Component.literal("[SZ] " + Wrapped.toggle()).withStyle(net.minecraft.ChatFormatting.LIGHT_PURPLE));
@@ -194,7 +196,7 @@ public class SettingsScreen extends Screen {
 					DropCard.test();
 				}),
 				new Info("Cards so far", () -> "Your best: " + (c.dropCardBestName.isEmpty() ? "none yet" : c.dropCardBestName + " (" + Flips.coins(c.dropCardBest) + ")"), () -> String.valueOf(c.dropCardSerial)),
-				new Action("Best pulls", () -> "Your 18 dearest, at the back of the binder.", () -> "Open", () -> minecraft.gui.setScreen(new BinderScreen(this, BinderScreen.PULLS))))));
+				new Action("Best pulls", () -> "Your 27 dearest, at the back of the binder.", () -> "Open", () -> minecraft.gui.setScreen(new BinderScreen(this, BinderScreen.PULLS))))));
 		pages.add(new Page("MONEY", "Gambling", "$", "Dragons, dice, Divan runs and the loot wheel.", List.of(
 				new Head("Dragon loot wheel"),
 				new Toggle("Dragon loot wheel", () -> "Waits for your loot, then lands on what you got.", () -> c.wheelEnabled, v -> c.wheelEnabled = v),
@@ -483,6 +485,7 @@ public class SettingsScreen extends Screen {
 				new Info("/sz card", () -> "Deals a test drop card.", () -> ""),
 				new Info("/sz deaths", () -> "This session's deaths. test: a sample recap.", () -> ""),
 				new Info("/sz binder", () -> "Your trophy cards and best pulls.", () -> ""),
+				new Info("/sz packs", () -> "Open your card packs, and today's jobs.", () -> ""),
 				new Info("/sz p3", () -> "Your terminal jobs in every section. test: samples.", () -> ""),
 				new Info("/sz dragons", () -> "Your last dragon fights and what each dropped.", () -> ""),
 				new Info("/sz note <player> <text>", () -> "Reminds you when they join your party.", () -> ""),

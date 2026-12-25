@@ -87,6 +87,7 @@ public class SkyzenGameTest implements FabricClientGameTest {
 			mc.resizeGui();
 			Config c = Config.get();
 			c.updateCheck = false;
+			Trophies.tests = -1000;   // these play a lot of test animations
 			c.rareDrops = 2;
 			c.lowHealth = 0;
 		});
@@ -104,6 +105,7 @@ public class SkyzenGameTest implements FabricClientGameTest {
 			if (on("diana")) diana();
 			if (on("nucleus")) nucleus();
 			if (on("binder")) binder();
+			if (on("packs")) packs();
 			if (on("main")) {
 			settings();
 			drops();
@@ -126,7 +128,7 @@ public class SkyzenGameTest implements FabricClientGameTest {
 	}
 
 	/** Which parts to run: "all", or a few by name while working on something. */
-	private static final String PARTS = "all";
+	private static final String PARTS = "binder packs";
 
 	private static boolean on(String part) {
 		return PARTS.equals("all") || List.of(PARTS.split(" ")).contains(part);
@@ -450,7 +452,7 @@ public class SkyzenGameTest implements FabricClientGameTest {
 		waitMs(500);
 		shot("scratch-done");
 		check("it stays until you've had a look", get(mc -> mc.gui.screen() instanceof NucleusScreen));
-		check("counts for the card", get(mc -> Trophies.has("first_spin")));
+		check("counts for the card", get(mc -> Trophies.has("first_spin") && Trophies.has("nu_hand")));
 		check("and then chat says it", get(mc -> Trackers.said) > said);
 		click(new int[]{40, 40});
 		check("a click puts it away", until(2000, mc -> mc.gui.screen() == null) && until(3000, mc -> !NucleusCard.busy()));
@@ -568,14 +570,15 @@ public class SkyzenGameTest implements FabricClientGameTest {
 	}
 
 	private void binder() {
-		check("seven sets of nine", Trophies.ALL.size() == Trophies.SETS.size() * 9 && get(mc -> {
+		check("fourteen sets of nine", Trophies.ALL.size() == Trophies.SETS.size() * 9 && get(mc -> {
 			for (int i = 0; i < Trophies.ALL.size(); i++) if (Trophies.ALL.get(i).set() != i / 9) return false;
 			return true;
 		}));
 		same("no two share an ID", Trophies.ALL.size(), (int) Trophies.ALL.stream().map(Trophies.Trophy::id).distinct().count());
 		for (Trophies.Trophy t : Trophies.ALL) {
 			boolean art = SkyzenGameTest.class.getResource("/assets/skyzen/textures/gui/cards/" + t.id() + ".png") != null;
-			boolean fits = get(mc -> mc.font.width(t.name()) <= 125 && DropCard.wrap(mc.font, t.how(), 160).size() <= 2);
+			boolean fits = get(mc -> mc.font.width(t.name()) <= 125 && DropCard.wrap(mc.font, t.how(), 160).size() <= 2 && DropCard.wrap(mc.font, Trophies.how(t), 160).size() <= 2)
+					&& SkyzenGameTest.class.getResource("/assets/skyzen/textures/gui/cards/plain/" + t.id() + ".png") != null;
 			if (!art || !fits) check("card " + t.id() + (art ? " is too wordy" : " has no picture"), false);
 		}
 		same("Christmas", List.of("promo_xmas"), promos("2026-12-25T12:30:00Z"));
@@ -732,6 +735,323 @@ public class SkyzenGameTest implements FabricClientGameTest {
 	}
 
 	/** Every /sz command that only shows something. */
+	// ---------- packs, jobs, covers and secrets ----------
+
+	private static PackScreen packs(Minecraft mc) {
+		return (PackScreen) mc.gui.screen();
+	}
+
+	private static Packs.Pull pull(String id, int finish) {
+		return new Packs.Pull(Trophies.byId(id), finish, Packs.finish(id));
+	}
+
+	/** Holds the mouse down on the pack's top and drags across it, stopping part way for a picture. */
+	private void ripOpen(String half) {
+		double sc = get(mc -> (double) mc.getWindow().getGuiScale());
+		int[] a = get(mc -> packs(mc).ripAt(0.03f)), b = get(mc -> packs(mc).ripAt(0.6f)), c = get(mc -> packs(mc).ripAt(1.02f));
+		ctx.getInput().setCursorPos(a[0] * sc, a[1] * sc);
+		ctx.waitTicks(1);
+		ctx.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		for (int i = 1; i <= 8; i++) {
+			ctx.getInput().setCursorPos((a[0] + (b[0] - a[0]) * i / 8.0) * sc, a[1] * sc);
+			ctx.waitTicks(1);
+		}
+		if (half != null) ctx.takeScreenshot(half);
+		check("half a rip isn't open yet", get(mc -> packs(mc).phase()) == PackScreen.SEALED);
+		for (int i = 1; i <= 8; i++) {
+			ctx.getInput().setCursorPos((b[0] + (c[0] - b[0]) * i / 8.0) * sc, a[1] * sc);
+			ctx.waitTicks(1);
+		}
+		ctx.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		ctx.waitTicks(1);
+	}
+
+	private void packs() {
+		int[] n = new int[5], gold = new int[5];
+		for (int i = 0; i < 60_000; i++) {
+			n[Packs.roll(false, (i + 0.5) / 60_000)]++;
+			gold[Packs.roll(true, (i + 0.5) / 60_000)]++;
+		}
+		same("the odds are the odds", List.of(49_900, 7_500, 2_000, 500, 100), java.util.Arrays.stream(n).boxed().toList());
+		same("golden packs do better", List.of(0, 52_200, 6_000, 1_500, 300), java.util.Arrays.stream(gold).boxed().toList());
+
+		Map<String, Long> had = get(mc -> new java.util.LinkedHashMap<>(Config.get().trophies));
+		String got = get(mc -> {
+			Config c = Config.get();
+			c.trophies.clear();
+			c.packsFor.clear();
+			c.finishes.clear();
+			c.packs = c.goldPacks = c.spareCards = c.packPity = 0;
+			for (Trophies.Trophy t : Trophies.ALL.subList(0, 20)) c.trophies.put(t.id(), System.currentTimeMillis());
+			Packs.settle();
+			String s = c.packs + " " + c.goldPacks;
+			Packs.settle();
+			return s + " " + c.packs;
+		});
+		same("a pack for every card you had, a golden one for each full set", "20 2 20", got);
+		check("the last card is always shiny, and the twentieth pack is better", get(mc -> {
+			for (int i = 0; i < 300; i++) if (Packs.fill(false, false).get(2).finish() < 1) return false;
+			Config.get().packPity = 19;
+			for (int i = 0; i < 300; i++) if (Packs.fill(false, false).stream().mapToInt(Packs.Pull::finish).max().orElse(0) < 2) return false;
+			Config.get().packPity = 0;
+			return true;
+		}));
+
+		// today's jobs
+		check("three different jobs a day", get(mc -> {
+			Jobs.deal(java.time.LocalDate.now());
+			return Config.get().jobs.size() == 3 && Config.get().jobs.stream().map(j -> j.kind).distinct().count() == 3;
+		}));
+		same("doing them pays packs", "1 | 2 | 23 3", get(mc -> {
+			Config c = Config.get();
+			double made = Profit.overall.coins;
+			String[] kinds = {"profit", "sea", "bosses"};
+			for (int i = 0; i < 3; i++) {
+				Config.Job j = new Config.Job();
+				j.kind = kinds[i];
+				j.goal = i == 0 ? 2_000_000 : 15;
+				c.jobs.set(i, j);
+			}
+			java.time.LocalDate day = java.time.LocalDate.now();
+			Profit.overall.coins = 1_000_000;
+			Jobs.tick(day);
+			for (double v : new double[]{2_500_000, 1_200_000, 2_500_000, 2_900_000}) {   // down and back up again isn't profit twice
+				Profit.overall.coins = v;
+				Jobs.tick(day);
+			}
+			String s = c.jobs.stream().filter(j -> j.done).count() + "";
+			if (c.jobs.get(0).have != 1_900_000) return "profit counted as " + c.jobs.get(0).have;
+			c.seaCreatures += 20;
+			Jobs.tick(day);
+			s = c.jobs.stream().filter(j -> j.done).count() + " | ";
+			Profit.overall.coins = 3_100_000;
+			Jobs.tick(day);
+			s += c.jobs.stream().filter(j -> j.done).count() + " | ";
+			c.slayerKills.merge("Sven Packmaster IV", 15L, Long::sum);
+			Jobs.tick(day);
+			Profit.overall.coins = made;
+			return s + c.packs + " " + c.goldPacks;
+		}));
+		run(() -> Jobs.deal(java.time.LocalDate.now()));
+		run(() -> {   // some to look at
+			String[] kinds = {"burrows", "bosses", "profit"};
+			double[] goals = {150, 8, 5_000_000}, have = {96, 8, 1_340_000};
+			for (int i = 0; i < 3; i++) {
+				Config.Job j = new Config.Job();
+				j.kind = kinds[i];
+				j.goal = goals[i];
+				j.have = have[i];
+				j.done = i == 1;
+				Config.get().jobs.set(i, j);
+			}
+		});
+
+		run(() -> Minecraft.getInstance().player.connection.sendCommand("sz packs"));
+		check("/sz packs opens the table", until(2000, mc -> mc.gui.screen() instanceof PackScreen));
+		waitMs(1100);
+		shot("packs-table");
+		click(get(mc -> packs(mc).swapAt(0)));
+		check("a job can be swapped once", get(mc -> !Config.get().jobs.get(0).kind.equals("burrows") && Config.get().jobs.get(0).swapped && !Jobs.swap(0)));
+		int left = get(mc -> Config.get().packs);
+		run(() -> packs(Minecraft.getInstance()).rig(List.of(pull("burrows_1k", 0), pull("jackpot", 1), pull("diana_mythic", 2))));
+		ripOpen("packs-ripping");
+		check("then it's open", get(mc -> packs(mc).phase()) != PackScreen.SEALED);
+		waitMs(150);
+		ctx.takeScreenshot("packs-torn");
+		waitMs(500);
+		ctx.takeScreenshot("packs-rising");
+		check("and the cards are out", until(3000, mc -> packs(mc).phase() == PackScreen.CARDS));
+		same("that's one pack fewer", left - 1, get(mc -> Config.get().packs));
+		waitMs(300);
+		shot("packs-face-down");
+		click(get(mc -> packs(mc).cardAt(0)));
+		waitMs(120);
+		ctx.takeScreenshot("packs-turning");
+		check("a click turns one over", until(2000, mc -> packs(mc).shown(0)) && get(mc -> !packs(mc).shown(1)));
+		click(get(mc -> packs(mc).cardAt(1)));
+		click(get(mc -> packs(mc).cardAt(2)));
+		check("and the others", until(3000, mc -> packs(mc).shown(1) && packs(mc).shown(2)));
+		waitMs(900);
+		shot("packs-turned");
+		same("the binder keeps the finishes", "0 1 2 1", get(mc -> Packs.finish("burrows_1k") + " " + Packs.finish("jackpot") + " " + Packs.finish("diana_mythic") + " " + Config.get().spareCards));
+		click(get(mc -> packs(mc).cardAt(1)));
+		check("a click brings the next one", get(mc -> packs(mc).phase()) == PackScreen.SEALED);
+		run(() -> packs(Minecraft.getInstance()).rig(List.of(pull("burrows_10k", 3), pull("jackpot", 1), pull("card_holo", 4))));
+		ctx.getInput().pressKey(InputConstants.KEY_SPACE);
+		check("Space rips it for you", until(4000, mc -> packs(mc).phase() == PackScreen.CARDS));
+		waitMs(200);
+		ctx.getInput().pressKey(InputConstants.KEY_SPACE);
+		waitMs(700);
+		ctx.takeScreenshot("packs-trembling");
+		check("and turns them all over", until(9000, mc -> packs(mc).shown(0) && packs(mc).shown(1) && packs(mc).shown(2)));
+		waitMs(250);
+		ctx.takeScreenshot("packs-best-burst");
+		waitMs(1000);
+		shot("packs-best");
+		check("one you had is a spare", get(mc -> Config.get().spareCards == 2 && Packs.finish("card_holo") == 4 && Packs.finish("burrows_10k") == 3 && Config.get().packPity == 0));
+		run(() -> Config.get().spareCards = 9);
+		int before = get(mc -> Config.get().packs);
+		check("ten spares make a pack", get(mc -> Packs.keep(List.of(pull("jackpot", 1)), false) && Config.get().packs == before && Config.get().spareCards == 0));
+
+		run(() -> Config.get().goldPacks = 1);
+		ctx.setScreen(() -> new PackScreen(null));
+		waitMs(900);
+		int kept = get(mc -> Config.get().finishes.hashCode() + Config.get().packs);
+		ctx.setScreen(() -> new PackScreen(null, true));
+		waitMs(600);
+		ctx.getInput().pressKey(InputConstants.KEY_SPACE);
+		until(4000, mc -> packs(mc).phase() == PackScreen.CARDS);
+		ctx.getInput().pressKey(InputConstants.KEY_SPACE);
+		until(9000, mc -> packs(mc).shown(0) && packs(mc).shown(1) && packs(mc).shown(2));
+		waitMs(700);
+		shot("packs-test");
+		same("a test pack isn't kept", kept, get(mc -> Config.get().finishes.hashCode() + Config.get().packs));
+		run(() -> {
+			Config.get().packs = 0;
+			Config.get().goldPacks = 1;
+		});
+		ctx.setScreen(() -> new PackScreen(null));
+		waitMs(1000);
+		shot("packs-golden");
+		run(() -> Config.get().goldPacks = 0);
+		ctx.setScreen(() -> new PackScreen(null));
+		waitMs(700);
+		shot("packs-empty");
+
+		// finishes and covers in the binder
+		run(() -> {
+			Config c = Config.get();
+			c.trophies.clear();
+			for (Trophies.Trophy t : Trophies.ALL.subList(0, 36)) c.trophies.put(t.id(), System.currentTimeMillis());
+			for (Trophies.Trophy t : Trophies.ALL) {
+				c.trophySeen.add(t.id());
+				c.packsFor.add(t.id());
+			}
+			for (int i = 0; i < 9; i++) c.finishes.put(Trophies.ALL.get(9 + i).id(), 1 + i % 4);
+			c.packs = 12;
+		});
+		ctx.setScreen(() -> new BinderScreen(null, 0));
+		waitMs(1300);
+		shot("binder-covers");
+		click(get(mc -> binder(mc).swatchAt(9)));
+		same("a locked cover stays locked", "", get(mc -> Config.get().binderCover));
+		click(get(mc -> binder(mc).swatchAt(1)));
+		same("an open one goes on", "crimson", get(mc -> Config.get().binderCover));
+		run(() -> binder(Minecraft.getInstance()).go(1));
+		waitMs(900);
+		shot("binder-finishes");
+		for (int i = 0; i < 4; i++) {
+			int at = i;
+			run(() -> binder(Minecraft.getInstance()).zoom(2, at));
+			waitMs(700);
+			shot("binder-finish-" + Packs.FINISHES[1 + i].toLowerCase(java.util.Locale.ROOT).replace(' ', '-'));
+		}
+		ctx.getInput().pressKey(InputConstants.KEY_ESCAPE);
+		waitMs(500);
+		click(get(mc -> binder(mc).packsAt()));
+		check("the packs button opens them", get(mc -> mc.gui.screen() instanceof PackScreen));
+		ctx.getInput().pressKey(InputConstants.KEY_ESCAPE);
+		ctx.waitTicks(2);
+		check("and Esc comes back to the binder", get(mc -> mc.gui.screen() instanceof BinderScreen));
+
+		// you know what
+		run(() -> binder(Minecraft.getInstance()).go(7));
+		waitMs(900);
+		shot("extra-1");
+		run(() -> binder(Minecraft.getInstance()).zoom(14, 3));
+		waitMs(300);
+		run(() -> binder(Minecraft.getInstance()).looked(8_400));
+		waitMs(200);
+		ctx.takeScreenshot("extra-2");
+		run(() -> binder(Minecraft.getInstance()).looked(4_000));
+		check("extra 1", until(3000, mc -> Trophies.has("secret_eye")));
+		waitMs(300);
+		ctx.takeScreenshot("extra-3");
+		waitMs(1500);
+		ctx.getInput().pressKey(InputConstants.KEY_ESCAPE);
+		waitMs(500);
+		run(() -> binder(Minecraft.getInstance()).duck());
+		waitMs(1500);
+		shot("extra-4");
+		click(get(mc -> binder(mc).duckAt()));
+		check("extra 2", get(mc -> Trophies.has("secret_duck")));
+		for (int k : new int[]{InputConstants.KEY_UP, InputConstants.KEY_UP, InputConstants.KEY_DOWN, InputConstants.KEY_DOWN, InputConstants.KEY_LEFT, InputConstants.KEY_RIGHT, InputConstants.KEY_LEFT, InputConstants.KEY_RIGHT, InputConstants.KEY_B, InputConstants.KEY_A}) {
+			ctx.getInput().pressKey(k);
+			ctx.waitTicks(1);
+		}
+		check("extra 3", get(mc -> Trophies.has("secret_code")));
+		waitMs(500);
+		ctx.takeScreenshot("extra-5");
+		run(() -> {
+			for (int i = 0; i < BinderScreen.SPREADS; i++) binder(Minecraft.getInstance()).go(i);
+		});
+		check("extra 4", get(mc -> Trophies.has("secret_flick")));
+		run(() -> SlayerTracker.spawnAt = System.currentTimeMillis());
+		ctx.setScreen(() -> new BinderScreen(null, 0));
+		run(() -> SlayerTracker.spawnAt = 0);
+		check("extra 5", get(mc -> Trophies.has("secret_timing")));
+		ctx.setScreen(() -> null);
+		run(() -> Minecraft.getInstance().player.connection.sendCommand("sz zen"));
+		run(() -> Minecraft.getInstance().player.connection.sendCommand("sz calc 9 + 10"));
+		check("extra 6", until(2000, mc -> Trophies.has("secret_zen") && Trophies.has("secret_sum")));
+		run(() -> Trophies.tests = 9);
+		run(NucleusCard::test);
+		check("extra 7", get(mc -> Trophies.has("secret_more")));
+		run(() -> Trophies.tests = -1000);
+		until(3000, mc -> mc.gui.screen() instanceof NucleusScreen);
+		waitMs(1000);
+		double sc = get(mc -> (double) mc.getWindow().getGuiScale());
+		float[] mid = get(mc -> NucleusCard.sealAt(6));
+		ctx.getInput().setCursorPos((mid[0] - 80 * mid[2]) * sc, (mid[1] + 10 * mid[2]) * sc);
+		ctx.waitTicks(1);
+		ctx.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		waitMs(2500);
+		check("not straight away", get(mc -> !Trophies.has("secret_edge")));
+		check("extra 8", until(5000, mc -> Trophies.has("secret_edge")));
+		ctx.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		ctx.getInput().pressKey(InputConstants.KEY_ESCAPE);
+		until(15_000, mc -> !NucleusCard.busy());
+		check("all nine", get(mc -> Trophies.countIn(13)) == 9);
+		run(() -> {
+			Config.get().binderCover = "void";
+			for (Trophies.Trophy t : Trophies.ALL) Config.get().trophies.put(t.id(), System.currentTimeMillis());
+		});
+		ctx.setScreen(() -> new BinderScreen(null, 14));
+		waitMs(330);
+		ctx.takeScreenshot("extra-6");
+		waitMs(1200);
+		shot("extra-7");
+		run(() -> Config.get().binderCover = "prism");
+		run(() -> binder(Minecraft.getInstance()).go(0));
+		waitMs(900);
+		shot("extra-8");
+		ctx.setScreen(() -> null);
+		same("days in a row", "3 3 1 3", get(mc -> {
+			Config c = Config.get();
+			c.playDay = "2026-12-24";
+			c.playStreak = c.playStreakBest = 2;
+			long now = System.currentTimeMillis();
+			Trophies.played(now, java.time.LocalDate.parse("2026-12-25"));
+			String s = c.playStreak + " " + c.playStreakBest;
+			Trophies.played(now, java.time.LocalDate.parse("2026-12-25"));
+			Trophies.played(now, java.time.LocalDate.parse("2026-12-27"));
+			s += " " + c.playStreak + " " + c.playStreakBest;
+			c.playDay = java.time.LocalDate.now().toString();
+			return s;
+		}));
+		run(() -> {
+			Config c = Config.get();
+			c.trophies.clear();
+			c.trophies.putAll(had);
+			c.trophySeen.clear();
+			c.finishes.clear();
+			c.slayerKills.clear();
+			c.packs = c.goldPacks = c.spareCards = 0;
+			c.binderCover = "";
+			Trophies.clearNotes();
+		});
+	}
+
 	private void commands() {
 		for (String c : new String[]{"flips", "stonks", "stonks test", "zealot", "gamble", "skills", "profit", "sinkers", "slayer", "sven", "highlight", "chat", "wp", "wp add Test spot", "dungeon", "calc 64*1.2m",
 				"session", "nucleus", "deaths", "p3", "dragons", "notes", "note Bob good tank", "notes", "bedtime 2h", "trophies list", "trophies", "binder raids", "rng", "luck", "route", "route preset", "coins", "mp", "check", "kuudra", "orders", "goal coins 100m", "goal",

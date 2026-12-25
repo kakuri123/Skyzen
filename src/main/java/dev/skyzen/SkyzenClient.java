@@ -55,6 +55,16 @@ public class SkyzenClient implements ClientModInitializer {
 		Trackers.onChat(m, overlay);
 	}
 
+	/** What Zen has to say for itself. */
+	private static final String[] ZEN = {
+			"oh, hi. You found me. I draw the cards, you do the grinding. Fair's fair.",
+			"still here. Somebody has to polish 126 cards.",
+			"no, I can't make the drop rates better. I've asked.",
+			"there are nine secrets. You've got this one, so stop asking me about the rest.",
+			"have you had some water today? Go on. The dragon can wait.",
+			"tell Ultron I said hi. And that I've got more cards."};
+	private static int ZEN_AT;
+
 	/** The "turn everything off" setting is on. */
 	public static boolean off() {
 		return Config.get().allOff;
@@ -494,6 +504,18 @@ public class SkyzenClient implements ClientModInitializer {
 					openScreen(() -> new BinderScreen(null, page));
 					return 1;
 				})))
+				.then(ClientCommands.literal("packs").executes(ctx -> {
+					openScreen(() -> new PackScreen(null));
+					return 1;
+				}).then(ClientCommands.literal("test").executes(ctx -> {
+					openScreen(() -> new PackScreen(null, true));
+					return 1;
+				})))
+				.then(ClientCommands.literal("zen").executes(ctx -> {
+					ctx.getSource().sendFeedback(Component.literal("Zen: ").withStyle(ChatFormatting.LIGHT_PURPLE).append(Component.literal(ZEN[ZEN_AT++ % ZEN.length]).withStyle(ChatFormatting.WHITE)));
+					Trophies.unlock("secret_zen");
+					return 1;
+				}))
 				.then(ClientCommands.literal("wrapped").executes(ctx -> {
 					ctx.getSource().sendFeedback(Component.literal("[SZ] " + Wrapped.toggle()).withStyle(ChatFormatting.LIGHT_PURPLE));
 					return 1;

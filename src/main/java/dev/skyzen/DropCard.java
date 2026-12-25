@@ -113,7 +113,7 @@ public final class DropCard {
 		}
 	}
 
-	static final int PULLS_KEPT = 18;
+	static final int PULLS_KEPT = 27;
 
 	/** Keeps the drop for the back of the binder if it's one of your best. */
 	private static void remember(Drops.Drop d, String id, double value, int rarity, int nth, long serial) {
@@ -205,6 +205,7 @@ public final class DropCard {
 
 	/** /sz card: deals a test card (a holo one if prices have loaded). */
 	static void test() {
+		Trophies.tested();
 		String[][] pool = {{"CRAZY RARE", "Overflux Capacitor", "4"}, {"VERY RARE", "Judgement Core", "5"}, {"RARE", "Summoning Eye", "3"}, {"PET", "Ender Dragon", "4"}};
 		String[] p = pool[RNG.nextInt(pool.length)];
 		deal(new Drops.Drop(p[0], p[1], 1, "+" + (120 + RNG.nextInt(200)) + "%"), Integer.parseInt(p[2]), true);

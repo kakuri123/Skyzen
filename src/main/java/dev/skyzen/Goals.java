@@ -63,6 +63,7 @@ public final class Goals {
 		if (v < start) start = v;   // a tracker was reset
 		if (!done && v - start >= c.goalTarget) {
 			done = true;
+			Trophies.unlock("mo_goal");
 			Catches.showTitle("GOAL REACHED!", label(c), 0xFF55FF55, 5000);
 			Catches.addEvent("notify", "Goal reached", label(c), 4);
 			Fishing.playAlert(c.rareSoundType);

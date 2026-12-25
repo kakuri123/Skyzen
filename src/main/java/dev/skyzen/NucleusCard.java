@@ -111,6 +111,9 @@ public final class NucleusCard {
 	/** The tip of the drill on the card, the last time it bit into something, and the last time it hit the locked one. */
 	private static float tipX, tipY;
 	private static long bitAt, bumpAt, soundAt;
+	/** When you first bit into this card, and how long you've been drilling the stone around the crystals (ms). */
+	private static long firstBiteAt;
+	private static float stoneMs;
 	/** Where the card is on screen: it glides to where it should be. */
 	private static float atX, atY, atScale, atTurn;
 	/** Not while you're being hit. */
@@ -228,6 +231,7 @@ public final class NucleusCard {
 
 	/** /sz nucleus: a made-up run, a jackpot now and then. */
 	static void test() {
+		Trophies.tested();
 		Map<String, Long> items = new LinkedHashMap<>();
 		for (String gem : CRYSTALS) {
 			String g = gem.toUpperCase(Locale.ROOT);
@@ -251,7 +255,8 @@ public final class NucleusCard {
 		Arrays.fill(touched, false);
 		chips.clear();
 		paid = finished = grinding = false;
-		finishedAt = leaveAt = bitAt = bumpAt = 0;
+		finishedAt = leaveAt = bitAt = bumpAt = firstBiteAt = 0;
+		stoneMs = 0;
 		byHand = Config.get().nucleusByHand;
 		autoSeal = -1;
 		autoFrom = beganAt + FLY;
@@ -404,7 +409,7 @@ public final class NucleusCard {
 	}
 
 	/** You, with the mouse (in the card's own units). */
-	private static void hand(float mx, float my, long now) {
+	private static void hand(float mx, float my, long now, float dt) {
 		float fromX = tipX, fromY = tipY;
 		tipX = mx;
 		tipY = my;
@@ -424,13 +429,30 @@ public final class NucleusCard {
 				gone += n;
 			}
 		}
-		if (gone > 0) bite(gone, on, now, on == 6 ? cleared(6) : 0);
+		if (gone > 0) {
+			if (firstBiteAt == 0) firstBiteAt = now;
+			bite(gone, on, now, on == 6 ? cleared(6) : 0);
+		} else stone(mx, my, now, dt);
 		for (int i = 0; i < 7; i++) if (sealed(i) && touched[i] && cleared(i) >= (i == 6 ? ENOUGH_LAST : ENOUGH)) open(i, now);
 		if (bumped && gone == 0 && now - bumpAt > 450) {
 			bumpAt = now;
 			Fishing.blip(SoundEvents.NOTE_BLOCK_HAT.value(), 0.5f, 0.7f);
 			for (int n = 0; n < 4; n++) chip(mx, my, 0xFFFFFFFF, 70);
 		}
+	}
+
+	/** Drilling the rock round the crystals. There's nothing in there. */
+	private static void stone(float mx, float my, long now, float dt) {
+		if (Math.abs(mx) > W / 2f - 3 || Math.abs(my) > H / 2f - 3) return;
+		for (int i = 0; i < 7; i++) if (inside((mx - x(i)) * 0.9f, (my - y(i)) * 0.9f)) return;
+		stoneMs += dt * 1000;
+		bitAt = now;
+		if (RNG.nextInt(3) == 0) chip(mx, my, 0xFF8A84A0, 60);
+		if (now - soundAt > 90) {
+			soundAt = now;
+			Fishing.blip(SoundEvents.NOTE_BLOCK_HAT.value(), 0.4f + RNG.nextFloat() * 0.1f, 0.35f);
+		}
+		if (stoneMs > 5000) Trophies.unlock("secret_edge");
 	}
 
 	/** The drill has bitten into seal i: chips and a noise. */
@@ -493,7 +515,7 @@ public final class NucleusCard {
 		if (!byHand) auto(now);
 		else if (big) {
 			double turn = Math.toRadians(-atTurn), dx = (mouseX - atX) / atScale, dy = (mouseY - atY) / atScale;
-			hand((float) (dx * Math.cos(turn) - dy * Math.sin(turn)), (float) (dx * Math.sin(turn) + dy * Math.cos(turn)), now);
+			hand((float) (dx * Math.cos(turn) - dy * Math.sin(turn)), (float) (dx * Math.sin(turn) + dy * Math.cos(turn)), now, dt);
 		}
 		if (card == null) return;
 
@@ -696,6 +718,10 @@ public final class NucleusCard {
 		if (!k.run().test()) {
 			Trophies.unlock("first_spin");
 			if (k.jackpot()) Trophies.unlock("jackpot");
+			if (byHand && firstBiteAt > 0) {
+				Trophies.unlock("nu_hand");
+				if (finishedAt - firstBiteAt < 8000) Trophies.unlock("nu_fast");
+			}
 		}
 		if (k.jackpot()) for (int i = 0; i < 7; i++) for (int n = 0; n < 14; n++) chip(x(i), y(i), CRYSTAL_COLOURS[i], 260);
 		Fishing.playAlert(Fishing.soundIndex(k.jackpot() ? "Fanfare" : k.run().profit() > 0 ? "Level up" : "Soft chime"));

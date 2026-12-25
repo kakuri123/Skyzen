@@ -36,11 +36,16 @@ public final class Notify {
 		Config c = Config.get();
 		Matcher m = BZ_FILLED.matcher(clean);
 		if (m.matches()) {
+			c.bazaarFills++;
+			Config.save();
 			if (c.notifyBazaar) alert(m.group(1).equals("Buy Order") ? "BUY ORDER FILLED" : "SELL OFFER FILLED", m.group(2) + "x " + m.group(3), 0xFF55FF55);
 			return;
 		}
 		m = AH_SOLD.matcher(clean);
 		if (m.matches()) {
+			c.auctionsSold++;
+			c.auctionBest = Math.max(c.auctionBest, parse(m.group(3)));
+			Config.save();
 			if (c.notifyAuction) alert("AUCTION SOLD", m.group(2) + " · " + Flips.coins(parse(m.group(3))) + " to " + lastWord(m.group(1)), 0xFFFFAA00);
 			return;
 		}

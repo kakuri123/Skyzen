@@ -9,6 +9,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 
 import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.MonthDay;
 import java.time.ZonedDateTime;
@@ -21,8 +22,8 @@ import java.util.Map;
 import java.util.function.Supplier;
 
 /**
- * Skyzen trophies: collectable cards for things that happen while you play, each with its own picture. There are seven
- * sets of nine. Unlocking one drops the card in at the top right, where its picture develops like an instant photo
+ * Skyzen trophies: collectable cards for things that happen while you play, each with its own picture. There are fourteen
+ * sets of nine, one of them secret. Unlocking one drops the card in at the top right, where its picture develops like an instant photo
  * before it goes into your binder (/sz binder). Ones you're part way to show how far along you are, and anything you'd
  * already done before the card existed counts.
  */
@@ -56,9 +57,9 @@ public final class Trophies {
 	}
 
 	private static final int PLAIN = 0, COINS = 1, TIME = 2;
-	static final int PROMO = 4;
-	static final String[] TIERS = {"Bronze", "Silver", "Gold", "Diamond", "Promo"};
-	static final int[] TIER_COLOURS = {0xFFE0954A, 0xFFC9D1E0, 0xFFFFD34D, 0xFF7DF0FF, 0xFFFF9AD4};
+	static final int PROMO = 4, SECRET = 5;
+	static final String[] TIERS = {"Bronze", "Silver", "Gold", "Diamond", "Promo", "Secret"};
+	static final int[] TIER_COLOURS = {0xFFE0954A, 0xFFC9D1E0, 0xFFFFD34D, 0xFF7DF0FF, 0xFFFF9AD4, 0xFF5AFFB0};
 
 	static final List<Set> SETS = List.of(
 			new Set("Casino", "Spins, scratches and lucky drops", 0xFFE8506E),
@@ -67,7 +68,14 @@ public final class Trophies {
 			new Set("Raids", "Dungeons and Kuudra", 0xFF6D8CFF),
 			new Set("Fortune", "Coins, catches and treasure", 0xFF3FD08A),
 			new Set("Oddities", "The daft ones", 0xFF4DC9E8),
-			new Set("Promos", "Only out on special days", 0xFFFF7AC8));
+			new Set("Promos", "Only out on special days", 0xFFFF7AC8),
+			new Set("Bounties", "Every slayer boss there is", 0xFFD9483B),
+			new Set("Dragon's Nest", "All seven, and their attitudes", 0xFFC77DFF),
+			new Set("Deep End", "Sea creatures and trophy fish", 0xFF3FA9F5),
+			new Set("The Hollows", "Crystals, geodes and bad luck", 0xFF5FE0C0),
+			new Set("The Grind", "Levels, streaks and lost sleep", 0xFFB8E04A),
+			new Set("Money Moves", "Orders, auctions and deep pockets", 0xFFF2C14E),
+			new Set("Secrets", "You'll have to work these out", 0xFF5AFFB0));
 
 	static final List<Trophy> ALL = List.of(
 			// Casino
@@ -129,7 +137,7 @@ public final class Trophies {
 			once("route_pb", 5, 1, "Personal Best", "Beat your best lap on a route"),
 			once("level_up", 5, 0, "Level Up", "Level up a skill"),
 			once("butterfingers", 5, 0, "Butterfingers", "Find a setting even though you spelled it wrong"),
-			new Trophy("all", 5, 3, "Completionist", "Unlock every other card (promos don't count)", Trophies::others),
+			new Trophy("all", 5, 3, "Completionist", "Unlock every card but promos and secrets", Trophies::others),
 			// Promos
 			once("promo_xmas", 6, PROMO, "Unwrapped", "Play on Christmas Day"),
 			once("promo_newyear", 6, PROMO, "Fresh Start", "Play on New Year's Day"),
@@ -139,7 +147,135 @@ public final class Trophies {
 			once("promo_spooky", 6, PROMO, "Spooky Zen", "Play on Halloween"),
 			once("promo_unlucky", 6, PROMO, "Unlucky for Some", "Play on a Friday the 13th"),
 			once("promo_moon", 6, PROMO, "Moonlit", "Play within a day of a real full moon"),
-			once("promo_wish", 6, PROMO, "Make a Wish", "Be playing at 11:11"));
+			once("promo_wish", 6, PROMO, "Make a Wish", "Be playing at 11:11"),
+			// Bounties
+			upTo("sl_zombie", 7, 0, "Grave Robber", "Kill a Revenant Horror", 1, () -> slain("Revenant", "Atoned")),
+			upTo("sl_spider", 7, 0, "Itsy Bitsy", "Kill a Tarantula Broodfather", 1, () -> slain("Tarantula", "Conjoined")),
+			upTo("sl_wolf", 7, 0, "Bad Dog", "Kill a Sven Packmaster", 1, () -> slain("Sven")),
+			upTo("sl_ender", 7, 1, "Don't Blink", "Kill a Voidgloom Seraph", 1, () -> slain("Voidgloom")),
+			upTo("sl_blaze", 7, 1, "Too Hot to Handle", "Kill an Inferno Demonlord", 1, () -> slain("Inferno")),
+			upTo("sl_vampire", 7, 1, "Garlic Bread", "Kill a Riftstalker Bloodfiend", 1, () -> slain("Riftstalker", "Bloodfiend")),
+			upTo("sl_all", 7, 2, "Six for Six", "Kill every kind of slayer boss", 6, Trophies::bossKinds),
+			upTo("sl_500", 7, 2, "Overtime", "Kill 500 slayer bosses", 500, () -> sum(c().slayerKills)),
+			upTo("sl_fast", 7, 2, "Blink and You Miss It", "Kill a slayer boss in under 15 seconds", 1, () -> c().slayerPbs.values().stream().anyMatch(v -> v < 15_000) ? 1 : 0),
+			// Dragon's Nest
+			dragon("dr_protector", 0, "Shield Wall", "Protector"),
+			dragon("dr_old", 0, "Old Bones", "Old"),
+			dragon("dr_unstable", 0, "Handle With Care", "Unstable"),
+			dragon("dr_young", 0, "Terrible Twos", "Young"),
+			dragon("dr_strong", 0, "Gym Rat", "Strong"),
+			dragon("dr_wise", 0, "Bookworm", "Wise"),
+			dragon("dr_superior", 2, "Your Highness", "Superior"),
+			upTo("dr_all", 8, 3, "Dragon Tamer", "Beat all seven kinds of dragon", 7, Trophies::dragonKinds),
+			upTo("dr_50", 8, 1, "Frequent Flyer", "Beat 50 dragons you put eyes in for", 50, () -> c().gamble.dragons.done),
+			// Deep End
+			upTo("fi_first", 9, 0, "First Nibble", "Catch a sea creature", 1, () -> c().seaCreatures),
+			upTo("fi_500", 9, 1, "Net Worth", "Catch 500 sea creatures", 500, () -> c().seaCreatures),
+			upTo("fi_5000", 9, 2, "Salt in the Blood", "Catch 5,000 sea creatures", 5_000, () -> c().seaCreatures),
+			once("fi_double", 9, 0, "Two for One", "Get a Double Hook"),
+			upTo("fi_trophy", 9, 0, "Wall Mount", "Catch a trophy fish", 1, () -> c().trophyFishKinds.size()),
+			upTo("fi_gold", 9, 1, "Good as Gold", "Catch a Gold trophy fish or better", 1, () -> c().trophyFishBest >= 3 ? 1 : 0),
+			upTo("fi_kinds", 9, 1, "Full Tank", "Catch 10 different trophy fish", 10, () -> c().trophyFishKinds.size()),
+			once("fi_shark", 9, 1, "Bigger Boat", "Catch a shark"),
+			upTo("fi_leg", 9, 2, "Legend of the Deep", "Catch 10 Legendary or Mythic sea creatures", 10, () -> c().seaLegendary),
+			// The Hollows
+			upTo("nu_25", 10, 1, "Commuter", "Finish 25 Divan runs", 25, () -> c().gamble.nucleus.done),
+			upTo("nu_100", 10, 3, "Part of the Furniture", "Finish 100 Divan runs", 100, () -> c().gamble.nucleus.done),
+			once("nu_hand", 10, 0, "Hands On", "Scratch a whole geode yourself"),
+			once("nu_fast", 10, 1, "Speed Scraper", "Scratch a whole geode in under 8 seconds"),
+			once("nu_paid", 10, 0, "In the Black", "Make a profit on a Divan run"),
+			once("nu_bottom", 10, 0, "Rock Bottom", "Get back barely a third of what a run cost"),
+			once("nu_flawless", 10, 2, "Flawless", "Find a Flawless gemstone on a Divan run"),
+			upTo("nu_alloy", 10, 3, "One in a Thousand", "Get a Divan's Alloy", 1, () -> c().gamble.divanAlloys),
+			upTo("nu_frag", 10, 1, "Some Assembly Required", "Get 10 Divan Fragments", 10, () -> c().gamble.divanFragments),
+			// The Grind
+			upTo("gr_25", 11, 0, "Getting There", "Reach level 25 in a skill", 25, Trophies::topSkill),
+			upTo("gr_50", 11, 1, "Half a Century", "Reach level 50 in a skill", 50, Trophies::topSkill),
+			upTo("gr_60", 11, 2, "Nothing Left to Learn", "Reach level 60 in a skill", 60, Trophies::topSkill),
+			upTo("gr_three", 11, 1, "Hat Trick", "Level up skills 3 times in one session", 3, () -> Skills.states.values().stream().mapToInt(s -> s.levelsGained).sum()),
+			upTo("gr_streak3", 11, 0, "Habit", "Play 3 days in a row", 3, () -> c().playStreakBest),
+			upTo("gr_streak7", 11, 1, "Every Day This Week", "Play 7 days in a row", 7, () -> c().playStreakBest),
+			upTo("gr_streak30", 11, 3, "Touch Grass", "Play 30 days in a row", 30, () -> c().playStreakBest),
+			new Trophy("gr_hours", 11, 2, "Part-Time Job", "Play for 100 hours with Skyzen on", () -> new Progress(c().playMs, 100 * 3_600_000.0, TIME)),
+			once("gr_early", 11, 0, "Early Bird", "Already playing at 6am"),
+			// Money Moves
+			upTo("mo_order", 12, 0, "Special Delivery", "Have a bazaar order filled", 1, () -> c().bazaarFills),
+			upTo("mo_orders50", 12, 1, "Bulk Buyer", "Have 50 bazaar orders filled", 50, () -> c().bazaarFills),
+			upTo("mo_sold", 12, 0, "Sold!", "Sell something at the auction house", 1, () -> c().auctionsSold),
+			coins("mo_big", 12, 2, "Going Once, Going Twice", "Sell one auction for 10M or more", 10_000_000, () -> c().auctionBest),
+			upTo("mo_stonks5", 12, 1, "Diversified", "Get paid for 5 rounds of Stonks", 5, () -> c().rounds.stream().filter(r -> r.received > 0).count()),
+			once("mo_goal", 12, 0, "Goalkeeper", "Reach a goal you set with /sz goal"),
+			coins("mo_purse", 12, 2, "Deep Pockets", "Have 100M in your purse", 100_000_000, () -> Hypixel.purse),
+			once("mo_guard", 12, 0, "Phew!", "Have the drop guard save something dear"),
+			upTo("mo_chests", 12, 1, "Hoarder", "Have 50 island chests remembered", 50, () -> c().islandChests.size()),
+			// Secrets
+			once("secret_zen", 13, SECRET, "Hello, You", "Say hello to Zen (/sz zen)"),
+			once("secret_code", 13, SECRET, "Thirty Lives", "Enter the old cheat code in the binder"),
+			once("secret_duck", 13, SECRET, "Quack", "Catch the duck that lives in your binder"),
+			once("secret_edge", 13, SECRET, "Wrong End", "Drill a geode's plain stone for 5 seconds"),
+			once("secret_sum", 13, SECRET, "Quick Maths", "Ask /sz calc what 9 + 10 is"),
+			once("secret_flick", 13, SECRET, "Speed Reader", "Flick through the whole binder in 5 seconds"),
+			once("secret_timing", 13, SECRET, "Priorities", "Open the binder with a slayer boss on you"),
+			once("secret_more", 13, SECRET, "One More Go", "Play 10 test animations in one session"),
+			once("secret_eye", 13, SECRET, "It Blinked", "Stare at a hidden card until it stares back"));
+
+	/** All you get to go on for a secret card until you've found it. */
+	private static final Map<String, String> HINTS = Map.of(
+			"secret_zen", "Somebody made all of this. You could say hello.",
+			"secret_code", "An old cheat code still works in here.",
+			"secret_duck", "Something yellow lives between these pages.",
+			"secret_edge", "Crystals aren't the only thing you can drill.",
+			"secret_sum", "What's nine plus ten?",
+			"secret_flick", "Read the whole thing. Quickly.",
+			"secret_timing", "There's a time and a place. This isn't it.",
+			"secret_more", "The tests are free. You could get hooked.",
+			"secret_eye", "Don't look at this one for too long.");
+
+	/** A secret you haven't found: no name, no picture, only a hint. */
+	static boolean hidden(Trophy t) {
+		return t.tier() == SECRET && !has(t.id());
+	}
+
+	static String name(Trophy t) {
+		return hidden(t) ? "???" : t.name();
+	}
+
+	static String how(Trophy t) {
+		return hidden(t) ? HINTS.getOrDefault(t.id(), "") : t.how();
+	}
+
+	private static Trophy dragon(String id, int tier, String name, String type) {
+		return upTo(id, 8, tier, name, "Beat " + (type.equals("Old") || type.equals("Unstable") ? "an " : "a ") + type + " Dragon you put eyes in for", 1, () -> dragons(type));
+	}
+
+	private static long dragons(String type) {
+		return Math.max(c().gamble.dragonTypes.getOrDefault(type, 0L), c().dragonLog.stream().filter(f -> type.equalsIgnoreCase(f.type)).count());
+	}
+
+	private static int dragonKinds() {
+		int n = 0;
+		for (String t : new String[]{"Protector", "Old", "Unstable", "Young", "Strong", "Wise", "Superior"}) if (dragons(t) > 0) n++;
+		return n;
+	}
+
+	/** Slayer bosses killed whose name has one of these in it. */
+	private static long slain(String... names) {
+		long n = 0;
+		for (Map.Entry<String, Long> e : c().slayerKills.entrySet()) for (String w : names) if (e.getKey().contains(w)) {
+			n += e.getValue();
+			break;
+		}
+		return n;
+	}
+
+	private static int bossKinds() {
+		return (slain("Revenant", "Atoned") > 0 ? 1 : 0) + (slain("Tarantula", "Conjoined") > 0 ? 1 : 0) + (slain("Sven") > 0 ? 1 : 0) + (slain("Voidgloom") > 0 ? 1 : 0) + (slain("Inferno") > 0 ? 1 : 0)
+				+ (slain("Riftstalker", "Bloodfiend") > 0 ? 1 : 0);
+	}
+
+	private static int topSkill() {
+		return Skills.states.values().stream().mapToInt(s -> s.level).max().orElse(0);
+	}
 
 	private static Trophy once(String id, int set, int tier, String name, String how) {
 		return new Trophy(id, set, tier, name, how, null);
@@ -192,7 +328,7 @@ public final class Trophies {
 	private static Progress others() {
 		int n = 0, of = 0;
 		for (Trophy t : ALL) {
-			if (t.tier() == PROMO || t.id().equals("all")) continue;
+			if (t.tier() == PROMO || t.tier() == SECRET || t.id().equals("all")) continue;
 			of++;
 			if (has(t.id())) n++;
 		}
@@ -282,9 +418,39 @@ public final class Trophies {
 	/** Every tick: the ones that depend on the clock, or on something you build up to. */
 	static void tick() {
 		if (++ticks % 40 != 0) return;
+		played(System.currentTimeMillis(), LocalDate.now());
 		checkTotals();
+		Packs.settle();
+		Jobs.tick(LocalDate.now());
 		if (LocalTime.now().getHour() == 3) unlock("night_owl");
+		if (LocalTime.now().getHour() == 6) unlock("gr_early");
 		for (String id : promos(ZonedDateTime.now())) unlock(id);
+	}
+
+	private static long playedAt, savedAt;
+
+	/** Adds up time played and days in a row, by your own clock. */
+	static void played(long now, LocalDate today) {
+		Config c = Config.get();
+		if (playedAt > 0 && now > playedAt) c.playMs += Math.min(5000, now - playedAt);
+		playedAt = now;
+		boolean newDay = !today.toString().equals(c.playDay);
+		if (newDay) {
+			c.playStreak = today.minusDays(1).toString().equals(c.playDay) ? c.playStreak + 1 : 1;
+			c.playStreakBest = Math.max(c.playStreakBest, c.playStreak);
+			c.playDay = today.toString();
+		}
+		if (newDay || now - savedAt > 120_000) {
+			savedAt = now;
+			Config.save();
+		}
+	}
+
+	/** Test animations played this session. */
+	static int tests;
+
+	static void tested() {
+		if (++tests >= 10) unlock("secret_more");
 	}
 
 	static void checkTotals() {
@@ -347,10 +513,10 @@ public final class Trophies {
 			if (at != null) {
 				src.sendFeedback(Component.literal("  ◆ ").withColor(TIER_COLOURS[t.tier()] & 0xFFFFFF)
 						.append(Component.literal(t.name()).withStyle(ChatFormatting.YELLOW))
-						.append(Component.literal(" · " + t.how() + " · " + TrophyCard.day(at)).withStyle(ChatFormatting.GRAY)));
+						.append(Component.literal((Packs.finish(t.id()) > 0 ? " (" + Packs.FINISHES[Packs.finish(t.id())] + ")" : "") + " · " + t.how() + " · " + TrophyCard.day(at)).withStyle(ChatFormatting.GRAY)));
 			} else {
 				Progress p = t.now();
-				src.sendFeedback(Component.literal("  ◇ " + t.name() + " · " + t.how() + (p != null && p.now() > 0 ? " (" + p.text() + ")" : "")).withStyle(ChatFormatting.DARK_GRAY));
+				src.sendFeedback(Component.literal("  ◇ " + name(t) + " · " + how(t) + (p != null && p.now() > 0 ? " (" + p.text() + ")" : "")).withStyle(ChatFormatting.DARK_GRAY));
 			}
 		}
 	}
@@ -361,7 +527,7 @@ public final class Trophies {
 
 	/** Something else is having its moment: the card waits its turn (and doesn't give away what the wheel will land on). */
 	private static boolean stageTaken() {
-		return DropCard.busy() || ScratchCard.busy() || NucleusCard.busy() || SlotMachine.phase != 0 || LootWheel.phase != 0 || Minecraft.getInstance().gui.screen() instanceof BinderScreen;
+		return DropCard.busy() || ScratchCard.busy() || NucleusCard.busy() || SlotMachine.phase != 0 || LootWheel.phase != 0 || Minecraft.getInstance().gui.screen() instanceof BinderScreen || Minecraft.getInstance().gui.screen() instanceof PackScreen;
 	}
 
 	static void render(GuiGraphicsExtractor g, Font font) {
@@ -396,6 +562,7 @@ public final class Trophies {
 			pose.pushMatrix();
 			pose.translate(binX + (1 - out) * 80, binY + hop * 3);
 			pose.scale(1 + hop * 0.12f, 1 - hop * 0.14f);
+			TrophyCard.tex(g, TrophyCard.ui("icon_hide"), -22, -17, 44, 34, a(Covers.now().tint(now), out));
 			TrophyCard.tex(g, TrophyCard.ui("icon"), -22, -17, 44, 34, a(0xFFFFFFFF, out));
 			pose.popMatrix();
 			if (binned) TrophyCard.mid(g, font, "/sz binder", binX, binY + 20, 0.7f, a(0xFFE9CF8A, out));
@@ -454,7 +621,7 @@ public final class Trophies {
 		if (batch.size() == 1) {
 			Trackers.chat(Component.literal("[SZ] New card: ").withStyle(ChatFormatting.GOLD)
 					.append(Component.literal(first.name()).withColor(TIER_COLOURS[first.tier()] & 0xFFFFFF))
-					.append(Component.literal(" · " + first.how() + " (" + count() + "/" + ALL.size() + ", /sz binder)").withStyle(ChatFormatting.GRAY)));
+					.append(Component.literal(" · " + first.how() + " (" + count() + "/" + ALL.size() + ") +1 card pack: /sz packs").withStyle(ChatFormatting.GRAY)));
 		} else {
 			StringBuilder names = new StringBuilder();
 			for (Trophy t : batch) names.append(names.isEmpty() ? "" : ", ").append(t.name());
