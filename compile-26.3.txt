@@ -1,0 +1,37 @@
+Calculating task graph as configuration cache cannot be reused because Gradle property 'mc' has changed.
+
+> Configure project :
+Fabric Loom: 1.18.4
+
+> Task :compileJava
+/home/runner/work/Skyzen/Skyzen/src/main/java/dev/skyzen/SkyzenClient.java:783: error: cannot find symbol
+		CompletableFuture.runAsync(() -> Util.getPlatform().openUri(url)).exceptionally(e -> {
+		                                                   ^
+  symbol:   method openUri(String)
+  location: class OS
+1 error
+
+> Task :compileJava FAILED
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1798205901682.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/Skyzen/Skyzen/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':compileJava' (registered by plugin class 'org.gradle.api.plugins.JavaBasePlugin').
+> Compilation failed; see the compiler output below.
+  /home/runner/work/Skyzen/Skyzen/src/main/java/dev/skyzen/SkyzenClient.java:783: error: cannot find symbol
+  		CompletableFuture.runAsync(() -> Util.getPlatform().openUri(url)).exceptionally(e -> {
+  		                                                   ^
+    symbol:   method openUri(String)
+    location: class OS
+  1 error
+
+* Try:
+> Check your code and dependencies to fix the compilation error(s)
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 13s
+1 actionable task: 1 executed
+Configuration cache entry stored.

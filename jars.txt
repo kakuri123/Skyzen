@@ -1,0 +1,12 @@
+/home/runner/.gradle/caches/fabric-loom/26.2/minecraft-server.jar
+/home/runner/.gradle/caches/fabric-loom/26.2/minecraft-client.jar
+/home/runner/.gradle/caches/fabric-loom/26.2/minecraft-merged.jar
+/home/runner/.gradle/caches/fabric-loom/26.2/minecraft-extracted_server.jar
+/home/runner/.gradle/caches/fabric-loom/minecraftMaven/net/minecraft/minecraft-merged-deobf/26.2/minecraft-merged-deobf-26.2.jar
+/home/runner/.gradle/caches/fabric-loom/minecraftMaven/net/minecraft/minecraft-merged-deobf/26.3/minecraft-merged-deobf-26.3.jar
+/home/runner/.gradle/caches/fabric-loom/26.3/minecraft-server.jar
+/home/runner/.gradle/caches/fabric-loom/26.3/minecraft-client.jar
+/home/runner/.gradle/caches/fabric-loom/26.3/minecraft-merged.jar
+/home/runner/.gradle/caches/fabric-loom/26.3/minecraft-extracted_server.jar
+.gradle/loom-cache/minecraftMaven/net/minecraft/minecraft-merged-201bed67e3/26.2/minecraft-merged-201bed67e3-26.2.jar
+.gradle/loom-cache/minecraftMaven/net/minecraft/minecraft-merged-130c51ffa2/26.3/minecraft-merged-130c51ffa2-26.3.jar
